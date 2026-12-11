@@ -19,6 +19,10 @@ Reemplazar el día a día que hoy se hace en herramientas pesadas como ALM por u
 - Documentos asociados al proyecto
 - Acceso para clientes
 
+## Documentación
+
+- [Arquitectura](docs/ARQUITECTURA.md): principios API First, componentes, roles y permisos, notificaciones, WhatsApp, MCP, PWA, modelo de datos y plan por etapas.
+
 ## Estado
 
 Proyecto en etapa inicial.
