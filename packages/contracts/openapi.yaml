@@ -1,0 +1,734 @@
+openapi: 3.1.0
+info:
+  title: go-track API
+  version: 0.1.0
+  summary: API de go-track, la plataforma de Go para tickets, proyectos, horas, SLA y pagos.
+  description: |
+    Esta API es la **única puerta de entrada** a los datos de go-track.
+    La web, la app instalable, el servidor MCP y WhatsApp la usan por igual.
+
+    **Autenticación:** token de Microsoft Entra ID del tenant de Go (`Authorization: Bearer ...`).
+    Además de tener cuenta en el dominio de Go, la persona debe estar habilitada en go-track.
+
+    **Errores:** formato RFC 9457 (`application/problem+json`).
+
+    **Paginación:** por cursor. Se pide con `limit` y `cursor`; la respuesta trae `nextCursor`
+    (nulo cuando no hay más páginas).
+  contact:
+    name: Go-SCM
+
+servers:
+  - url: /api/v1
+    description: Mismo origen que la app
+
+security:
+  - entra: []
+
+tags:
+  - name: Sistema
+    description: Estado del servicio
+  - name: Sesión
+    description: Usuario autenticado y sus permisos
+  - name: Usuarios
+    description: Quién puede acceder a go-track
+  - name: Roles
+    description: Roles y permisos de la plataforma
+  - name: Auditoría
+    description: Registro de acciones sensibles
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Estado del servicio
+      tags: [Sistema]
+      security: []
+      responses:
+        '200':
+          description: El servicio está operativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /me:
+    get:
+      operationId: getMe
+      summary: Usuario autenticado
+      description: |
+        Devuelve el perfil del usuario autenticado. En el primer inicio de sesión de una persona
+        invitada, la cuenta pasa de `invited` a `active` y queda vinculada a su cuenta de Microsoft.
+      tags: [Sesión]
+      responses:
+        '200':
+          description: Perfil del usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /me/permissions:
+    get:
+      operationId: getMyPermissions
+      summary: Permisos efectivos del usuario autenticado
+      description: |
+        Permisos y alcances resultantes de todos los roles del usuario. La interfaz los usa para
+        mostrar u ocultar opciones; la API los vuelve a verificar en cada operación.
+      tags: [Sesión]
+      responses:
+        '200':
+          description: Permisos efectivos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPermissions'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users:
+    get:
+      operationId: listUsers
+      summary: Listar usuarios
+      description: 'Requiere `users:read`.'
+      tags: [Usuarios]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          description: Filtrar por rol
+          schema:
+            $ref: '#/components/schemas/RoleKey'
+        - name: q
+          in: query
+          description: Buscar por nombre o correo
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Página de usuarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: inviteUser
+      summary: Invitar a un usuario
+      description: |
+        Habilita a una persona del dominio de Go para entrar a go-track. Queda en estado `invited`
+        hasta su primer inicio de sesión. Requiere `users:manage`; para asignar roles también
+        requiere `roles:assign`.
+      tags: [Usuarios]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteUserRequest'
+      responses:
+        '201':
+          description: Usuario invitado
+          headers:
+            Location:
+              description: URL del usuario creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      operationId: getUser
+      summary: Obtener un usuario
+      description: 'Requiere `users:read`.'
+      tags: [Usuarios]
+      responses:
+        '200':
+          description: Usuario
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateUser
+      summary: Actualizar un usuario
+      description: |
+        Cambia el nombre o el estado de acceso (`active`, `suspended`, `deactivated`).
+        Requiere `users:manage`. Solo un Super Admin puede modificar a otro Super Admin y
+        nadie puede cambiar su propio estado. Admite `If-Match` para evitar sobrescribir cambios.
+      tags: [Usuarios]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Usuario actualizado
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /users/{userId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    put:
+      operationId: setUserRoles
+      summary: Reemplazar los roles de un usuario
+      description: |
+        Requiere `roles:assign`. Nadie puede cambiar sus propios roles, solo un Super Admin puede
+        dar o quitar el rol Super Admin y no se puede quitar el último Super Admin activo.
+      tags: [Usuarios]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetUserRolesRequest'
+      responses:
+        '200':
+          description: Roles actualizados
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /roles:
+    get:
+      operationId: listRoles
+      summary: Listar roles y sus permisos
+      description: Disponible para cualquier usuario autenticado.
+      tags: [Roles]
+      responses:
+        '200':
+          description: Roles de la plataforma
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Role'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /audit-log:
+    get:
+      operationId: listAuditLog
+      summary: Consultar la auditoría
+      description: 'Requiere `audit:read`. Ordenada de la más reciente a la más antigua.'
+      tags: [Auditoría]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: actorId
+          in: query
+          description: Filtrar por quién hizo la acción
+          schema:
+            type: string
+            format: uuid
+        - name: entityType
+          in: query
+          description: Filtrar por tipo de entidad
+          schema:
+            type: string
+            maxLength: 50
+        - name: entityId
+          in: query
+          description: Filtrar por entidad
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Página de la auditoría
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    entra:
+      type: oauth2
+      description: |
+        Microsoft Entra ID del tenant de Go (Authorization Code + PKCE). El token debe ser emitido
+        para la API de go-track (`aud`) y por el tenant de Go (`tid`).
+      flows:
+        authorizationCode:
+          authorizationUrl: https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize
+          tokenUrl: https://login.microsoftonline.com/organizations/oauth2/v2.0/token
+          scopes:
+            access_as_user: Acceder a go-track como el usuario autenticado
+
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: ID del usuario
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      description: Cantidad máxima de elementos por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: Cursor de la página siguiente, tomado de `nextCursor`
+      schema:
+        type: string
+        maxLength: 200
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Clave única para reintentar la creación sin duplicarla
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 100
+    IfMatch:
+      name: If-Match
+      in: header
+      description: ETag de la versión que se quiere modificar
+      schema:
+        type: string
+
+  headers:
+    ETag:
+      description: Versión del recurso
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: La solicitud no es válida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Falta el token o no es válido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: |
+        El usuario no está habilitado en go-track o no tiene permiso para esta operación
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: El recurso no existe o no está en el alcance del usuario
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: La operación entra en conflicto con el estado actual
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionFailed:
+      description: El recurso cambió desde que se leyó (If-Match no coincide)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Demasiadas solicitudes; reintentar más tarde
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: El servicio no está disponible
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      description: Error en formato RFC 9457
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: URI que identifica el tipo de error
+          examples: ['https://go-track.dev/problems/forbidden']
+        title:
+          type: string
+          description: Resumen legible del error
+        status:
+          type: integer
+          description: Código HTTP
+        detail:
+          type: string
+          description: Explicación de este caso concreto
+        instance:
+          type: string
+          description: Ruta de la solicitud que falló
+        code:
+          type: string
+          description: Código estable del error, para la lógica del cliente
+          examples: ['access_not_granted']
+        errors:
+          type: array
+          description: Errores de validación por campo
+          items:
+            type: object
+            required: [path, message]
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+
+    Health:
+      type: object
+      required: [status, version, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        version:
+          type: string
+        checks:
+          type: object
+          required: [database]
+          properties:
+            database:
+              type: string
+              enum: [ok, error]
+
+    RoleKey:
+      type: string
+      description: Rol de la plataforma
+      enum:
+        - super_admin
+        - admin
+        - director
+        - finance
+        - delivery_manager
+        - project_manager
+        - consultant
+        - support_agent
+        - client
+
+    Permission:
+      type: string
+      description: Permiso de la plataforma
+      enum:
+        - users:read
+        - users:manage
+        - roles:assign
+        - clients:read
+        - clients:manage
+        - sla:read
+        - sla:manage
+        - projects:create
+        - projects:read
+        - projects:manage
+        - tickets:create
+        - tickets:read
+        - tickets:assign
+        - tickets:work
+        - tickets:read-internal
+        - time:log
+        - time:read-team
+        - time:read-summary
+        - time:approve
+        - rates:read
+        - billing:read
+        - billing:manage
+        - payments:record
+        - reports:profitability
+        - audit:read
+
+    Scope:
+      type: string
+      description: |
+        Alcance de un permiso: `own` (lo propio), `project` (proyectos donde es miembro),
+        `client` (clientes asignados) o `global` (toda la plataforma)
+      enum: [own, project, client, global]
+
+    PermissionGrant:
+      type: object
+      required: [permission, scope]
+      properties:
+        permission:
+          $ref: '#/components/schemas/Permission'
+        scope:
+          $ref: '#/components/schemas/Scope'
+
+    UserStatus:
+      type: string
+      description: |
+        `invited`: habilitado, aún no entra. `active`: con acceso. `suspended`: acceso bloqueado
+        temporalmente. `deactivated`: sin acceso.
+      enum: [invited, active, suspended, deactivated]
+
+    User:
+      type: object
+      required: [id, email, displayName, status, roles, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleKey'
+        lastLoginAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UserPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        nextCursor:
+          type: [string, 'null']
+
+    InviteUserRequest:
+      type: object
+      additionalProperties: false
+      required: [email, displayName]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Correo del dominio de Go
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        roles:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          default: []
+          items:
+            $ref: '#/components/schemas/RoleKey'
+
+    UpdateUserRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        status:
+          type: string
+          description: Nuevo estado de acceso
+          enum: [active, suspended, deactivated]
+
+    SetUserRolesRequest:
+      type: object
+      additionalProperties: false
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RoleKey'
+
+    MyPermissions:
+      type: object
+      required: [roles, permissions]
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleKey'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrant'
+
+    Role:
+      type: object
+      required: [key, name, description, external, permissions]
+      properties:
+        key:
+          $ref: '#/components/schemas/RoleKey'
+        name:
+          type: string
+        description:
+          type: string
+        external:
+          type: boolean
+          description: Rol para personas fuera de Go
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrant'
+
+    AuditEntry:
+      type: object
+      required: [id, action, entityType, entityId, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorId:
+          type: [string, 'null']
+          format: uuid
+          description: Quién hizo la acción (nulo si fue el sistema)
+        action:
+          type: string
+          examples: ['user.invited', 'user.roles_changed']
+        entityType:
+          type: string
+          examples: ['user']
+        entityId:
+          type: string
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+        ip:
+          type: [string, 'null']
+        occurredAt:
+          type: string
+          format: date-time
+
+    AuditPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+        nextCursor:
+          type: [string, 'null']

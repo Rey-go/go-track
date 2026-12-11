@@ -1,0 +1,32 @@
+{
+  "name": "@go-track/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "files": [
+    "dist",
+    "openapi.yaml"
+  ],
+  "scripts": {
+    "lint": "REDOCLY_TELEMETRY=off REDOCLY_SUPPRESS_UPDATE_NOTICE=true redocly lint openapi.yaml",
+    "generate": "openapi-typescript openapi.yaml -o src/generated/schema.ts",
+    "build": "pnpm generate && tsc -p tsconfig.json",
+    "typecheck": "pnpm generate && tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.91.0",
+    "openapi-typescript": "^7.13.0"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}

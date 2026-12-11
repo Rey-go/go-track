@@ -1,0 +1,10 @@
+extends:
+  - recommended
+
+rules:
+  operation-4xx-response: error
+  operation-operationId: error
+  operation-summary: error
+  no-invalid-media-type-examples: error
+  security-defined: error
+  info-license: off
