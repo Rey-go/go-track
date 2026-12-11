@@ -22,7 +22,12 @@ export class HealthController {
       await this.database.pool.query('select 1');
     } catch {
       // Sin base de datos el servicio no puede operar: 503 para que el balanceador lo saque.
-      throw new Problem(503, 'service_unavailable', 'Servicio no disponible', 'La base de datos no responde');
+      throw new Problem(
+        503,
+        'service_unavailable',
+        'Servicio no disponible',
+        'La base de datos no responde',
+      );
     }
     return { status: 'ok', version: this.config.APP_VERSION, checks: { database: 'ok' } };
   }

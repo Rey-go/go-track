@@ -35,7 +35,9 @@ describe('usuarios y roles', () => {
 
     it('un director ve usuarios pero no puede invitar ni asignar roles', async () => {
       expect((await h.request('GET', '/users', { token: director.token })).status).toBe(200);
-      expect((await invite(director.token, { email: `y@${DOMAIN}`, displayName: 'Y' })).status).toBe(403);
+      expect(
+        (await invite(director.token, { email: `y@${DOMAIN}`, displayName: 'Y' })).status,
+      ).toBe(403);
       const res = await h.request('PUT', `/users/${consultant.id}/roles`, {
         token: director.token,
         body: { roles: ['project_manager'] },
@@ -75,9 +77,15 @@ describe('usuarios y roles', () => {
       expect(res.status).toBe(201);
       h.expectContract('inviteUser', res);
       expect(res.headers.location).toBe(`/api/v1/users/${res.body.id}`);
-      expect(res.body).toMatchObject({ status: 'invited', roles: ['project_manager'], lastLoginAt: null });
+      expect(res.body).toMatchObject({
+        status: 'invited',
+        roles: ['project_manager'],
+        lastLoginAt: null,
+      });
 
-      const audit = await h.request('GET', `/audit-log?entityId=${res.body.id}`, { token: superAdmin.token });
+      const audit = await h.request('GET', `/audit-log?entityId=${res.body.id}`, {
+        token: superAdmin.token,
+      });
       expect(audit.body.data[0]).toMatchObject({ action: 'user.invited', actorId: admin.id });
       h.expectContract('listAuditLog', audit);
     });
@@ -97,13 +105,21 @@ describe('usuarios y roles', () => {
     });
 
     it('un Administrador no puede invitar a un Super Admin', async () => {
-      const res = await invite(admin.token, { email: `sa2@${DOMAIN}`, displayName: 'SA', roles: ['super_admin'] });
+      const res = await invite(admin.token, {
+        email: `sa2@${DOMAIN}`,
+        displayName: 'SA',
+        roles: ['super_admin'],
+      });
       expect(res.status).toBe(403);
       expect(res.body.code).toBe('only_super_admin_manages_super_admin');
     });
 
     it('valida el cuerpo contra el contrato', async () => {
-      const res = await invite(admin.token, { email: 'no-es-correo', roles: ['jefe'], extra: true });
+      const res = await invite(admin.token, {
+        email: 'no-es-correo',
+        roles: ['jefe'],
+        extra: true,
+      });
       expect(res.status).toBe(400);
       h.expectContract('inviteUser', res);
       const paths = res.body.errors.map((e: { path: string }) => e.path);
@@ -135,7 +151,9 @@ describe('usuarios y roles', () => {
       expect(first.body.data).toHaveLength(2);
       expect(first.body.nextCursor).toBeTruthy();
 
-      const second = await h.request('GET', `/users?limit=2&cursor=${first.body.nextCursor}`, { token: admin.token });
+      const second = await h.request('GET', `/users?limit=2&cursor=${first.body.nextCursor}`, {
+        token: admin.token,
+      });
       expect(second.body.data[0].id).not.toBe(first.body.data[0].id);
 
       const directors = await h.request('GET', '/users?role=director', { token: admin.token });
@@ -186,23 +204,34 @@ describe('usuarios y roles', () => {
     });
 
     it('nadie puede cambiar su propio estado', async () => {
-      const res = await h.request('PATCH', `/users/${admin.id}`, { token: admin.token, body: { status: 'deactivated' } });
+      const res = await h.request('PATCH', `/users/${admin.id}`, {
+        token: admin.token,
+        body: { status: 'deactivated' },
+      });
       expect(res.status).toBe(403);
       expect(res.body.code).toBe('cannot_change_own_status');
     });
 
     it('un Administrador no puede suspender a un Super Admin', async () => {
-      const res = await h.request('PATCH', `/users/${superAdmin.id}`, { token: admin.token, body: { status: 'suspended' } });
+      const res = await h.request('PATCH', `/users/${superAdmin.id}`, {
+        token: admin.token,
+        body: { status: 'suspended' },
+      });
       expect(res.status).toBe(403);
     });
 
     it('rechaza un cuerpo vacío', async () => {
-      const res = await h.request('PATCH', `/users/${consultant.id}`, { token: admin.token, body: {} });
+      const res = await h.request('PATCH', `/users/${consultant.id}`, {
+        token: admin.token,
+        body: {},
+      });
       expect(res.status).toBe(400);
     });
 
     it('responde 404 para un usuario inexistente', async () => {
-      const res = await h.request('GET', '/users/0190f0f0-0000-7000-8000-000000000000', { token: admin.token });
+      const res = await h.request('GET', '/users/0190f0f0-0000-7000-8000-000000000000', {
+        token: admin.token,
+      });
       expect(res.status).toBe(404);
       h.expectContract('getUser', res);
     });
@@ -219,7 +248,9 @@ describe('usuarios y roles', () => {
       h.expectContract('setUserRoles', res);
       expect(res.body.roles).toEqual(['project_manager', 'consultant']);
 
-      const audit = await h.request('GET', `/audit-log?entityId=${target.id}`, { token: superAdmin.token });
+      const audit = await h.request('GET', `/audit-log?entityId=${target.id}`, {
+        token: superAdmin.token,
+      });
       expect(audit.body.data[0]).toMatchObject({
         action: 'user.roles_changed',
         before: { roles: ['consultant'] },
@@ -232,7 +263,10 @@ describe('usuarios y roles', () => {
     });
 
     it('nadie cambia sus propios roles', async () => {
-      const res = await h.request('PUT', `/users/${admin.id}/roles`, { token: admin.token, body: { roles: ['director'] } });
+      const res = await h.request('PUT', `/users/${admin.id}/roles`, {
+        token: admin.token,
+        body: { roles: ['director'] },
+      });
       expect(res.status).toBe(403);
       expect(res.body.code).toBe('cannot_change_own_roles');
     });
@@ -248,11 +282,17 @@ describe('usuarios y roles', () => {
 
     it('un Super Admin puede quitar el rol a otro Super Admin; un Administrador no', async () => {
       const other = await h.user(['super_admin'], 'otro-super');
-      const byAdmin = await h.request('PUT', `/users/${other.id}/roles`, { token: admin.token, body: { roles: [] } });
+      const byAdmin = await h.request('PUT', `/users/${other.id}/roles`, {
+        token: admin.token,
+        body: { roles: [] },
+      });
       expect(byAdmin.status).toBe(403);
       expect(byAdmin.body.code).toBe('only_super_admin_manages_super_admin');
 
-      const bySuper = await h.request('PUT', `/users/${other.id}/roles`, { token: superAdmin.token, body: { roles: [] } });
+      const bySuper = await h.request('PUT', `/users/${other.id}/roles`, {
+        token: superAdmin.token,
+        body: { roles: [] },
+      });
       expect(bySuper.status).toBe(200);
       expect(bySuper.body.roles).toEqual([]);
     });

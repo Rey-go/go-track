@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import helmet from '@fastify/helmet';
+import type { LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule, type AppModuleOptions } from './app.module.js';
@@ -20,15 +21,39 @@ export async function createApp(options: AppModuleOptions): Promise<NestFastifyA
           },
   });
 
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(options), adapter, {
-    logger: config.LOG_LEVEL === 'silent' ? false : ['error', 'warn', 'log'],
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.register(options),
+    adapter,
+    {
+      logger: nestLogLevels(config.LOG_LEVEL),
+    },
+  );
 
   await app.register(helmet, { contentSecurityPolicy: false });
   if (config.CORS_ORIGINS.length) {
-    app.enableCors({ origin: config.CORS_ORIGINS, credentials: true, exposedHeaders: ['ETag', 'Location'] });
+    app.enableCors({
+      origin: config.CORS_ORIGINS,
+      credentials: true,
+      exposedHeaders: ['ETag', 'Location'],
+    });
   }
   app.setGlobalPrefix(API_PREFIX);
   app.enableShutdownHooks();
   return app;
+}
+
+function nestLogLevels(level: AppModuleOptions['config']['LOG_LEVEL']): false | LogLevel[] {
+  switch (level) {
+    case 'silent':
+      return false;
+    case 'fatal':
+    case 'error':
+      return ['fatal', 'error'];
+    case 'warn':
+      return ['fatal', 'error', 'warn'];
+    case 'info':
+      return ['fatal', 'error', 'warn', 'log'];
+    default:
+      return ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'];
+  }
 }

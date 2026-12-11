@@ -22,7 +22,9 @@ Reemplazar el día a día que hoy se hace en herramientas pesadas como ALM por u
 ## Documentación
 
 - [Arquitectura](docs/ARQUITECTURA.md): principios API First, componentes, roles y permisos, notificaciones, WhatsApp, MCP, PWA, modelo de datos y plan por etapas.
+- [Guía de desarrollo](docs/DESARROLLO.md): cómo correrlo en local, flujo API First y registro de la app en Microsoft Entra ID.
+- [Contrato de la API](packages/contracts/openapi.yaml): OpenAPI 3.1, fuente de verdad de la API.
 
 ## Estado
 
-Proyecto en etapa inicial.
+**Etapa 0 — Fundaciones:** monorepo, contrato OpenAPI, login con Microsoft Entra ID, usuarios, roles, permisos y auditoría.

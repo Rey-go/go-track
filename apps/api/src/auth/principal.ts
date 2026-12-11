@@ -24,7 +24,8 @@ export const PERMISSION_KEY = 'go-track:permission';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
 /** Permiso que se exige para entrar al endpoint. El alcance se verifica en el servicio. */
-export const RequirePermission = (permission: Permission) => SetMetadata(PERMISSION_KEY, permission);
+export const RequirePermission = (permission: Permission) =>
+  SetMetadata(PERMISSION_KEY, permission);
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): Principal => {
   const principal = ctx.switchToHttp().getRequest<FastifyRequest>().principal;

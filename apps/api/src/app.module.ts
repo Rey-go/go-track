@@ -29,7 +29,13 @@ export class AppModule {
       module: AppModule,
       global: true,
       imports: [DatabaseModule],
-      controllers: [HealthController, MeController, UsersController, RolesController, AuditController],
+      controllers: [
+        HealthController,
+        MeController,
+        UsersController,
+        RolesController,
+        AuditController,
+      ],
       providers: [
         configProvider,
         { provide: ContractValidator, useValue: new ContractValidator() },

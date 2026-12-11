@@ -11,7 +11,9 @@ export function decodeCursor(cursor: string | undefined): string | undefined {
   if (!cursor) return undefined;
   const id = Buffer.from(cursor, 'base64url').toString('utf8');
   if (!UUID.test(id)) {
-    throw Problem.badRequest('El cursor no es válido', [{ path: 'query.cursor', message: 'Cursor inválido' }]);
+    throw Problem.badRequest('El cursor no es válido', [
+      { path: 'query.cursor', message: 'Cursor inválido' },
+    ]);
   }
   return id;
 }

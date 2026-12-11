@@ -1,6 +1,18 @@
 import type { RoleKey } from '@go-track/auth';
 import type { Schema } from '@go-track/contracts';
-import { Body, Controller, Get, Headers, Inject, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+} from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { ClientIp, CurrentUser, type Principal, RequirePermission } from '../auth/principal.js';
 import { Operation } from '../common/contract.js';
@@ -16,7 +28,13 @@ export class UsersController {
   @RequirePermission('users:read')
   list(
     @Query()
-    query: { limit?: number; cursor?: string; status?: Schema<'UserStatus'>; role?: RoleKey; q?: string },
+    query: {
+      limit?: number;
+      cursor?: string;
+      status?: Schema<'UserStatus'>;
+      role?: RoleKey;
+      q?: string;
+    },
   ): Promise<Schema<'UserPage'>> {
     return this.users.list({ ...query, limit: query.limit ?? DEFAULT_PAGE_SIZE });
   }

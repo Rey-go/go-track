@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gotrack
+          POSTGRES_PASSWORD: gotrack
+          POSTGRES_DB: gotrack_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gotrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://gotrack:gotrack@localhost:5432/gotrack_test
+      TURBO_TELEMETRY_DISABLED: 1
+      REDOCLY_TELEMETRY: off
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Validar el contrato OpenAPI
+        run: pnpm contract:lint
+
+      - name: Detectar cambios incompatibles en el contrato
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          if git cat-file -e "origin/${{ github.base_ref }}:packages/contracts/openapi.yaml" 2>/dev/null; then
+            git show "origin/${{ github.base_ref }}:packages/contracts/openapi.yaml" > /tmp/base-openapi.yaml
+            docker run --rm -v /tmp:/base -v "$PWD/packages/contracts:/head" tufin/oasdiff \
+              breaking /base/base-openapi.yaml /head/openapi.yaml --fail-on ERR
+          else
+            echo "La rama base aún no tiene contrato: nada que comparar."
+          fi
+
+      - name: Formato
+        run: pnpm format:check
+
+      - name: Compilar
+        run: pnpm build
+
+      - name: Verificar tipos
+        run: pnpm typecheck
+
+      - name: Pruebas
+        run: pnpm test

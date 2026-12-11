@@ -1,4 +1,10 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  Logger,
+} from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Problem, type ProblemBody } from './problem.js';
 
@@ -35,9 +41,12 @@ export class ProblemFilter implements ExceptionFilter {
       body = new Problem(status, code, title).toBody(instance);
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
-      body = new Problem(500, 'internal_error', 'Error interno', 'Ocurrió un error inesperado').toBody(
-        instance,
-      );
+      body = new Problem(
+        500,
+        'internal_error',
+        'Error interno',
+        'Ocurrió un error inesperado',
+      ).toBody(instance);
     }
 
     void reply.status(body.status).header('content-type', 'application/problem+json').send(body);

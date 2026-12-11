@@ -33,7 +33,10 @@ export class AuthGuard implements CanActivate {
     const principal = await this.users.resolveLogin(identity, request.ip);
     request.principal = principal;
 
-    const permission = this.reflector.getAllAndOverride<Permission | undefined>(PERMISSION_KEY, targets);
+    const permission = this.reflector.getAllAndOverride<Permission | undefined>(
+      PERMISSION_KEY,
+      targets,
+    );
     if (permission && !can(principal.roles, permission)) {
       throw Problem.forbidden('missing_permission', `Necesitas el permiso ${permission}`);
     }

@@ -72,7 +72,13 @@ export class Harness {
   /** Firma un token como lo haría Microsoft Entra ID. */
   async token(
     claims: { oid: string; email: string; name?: string } & Record<string, unknown>,
-    options: { tenantId?: string; audience?: string; issuer?: string; expiresIn?: string; foreignKey?: boolean } = {},
+    options: {
+      tenantId?: string;
+      audience?: string;
+      issuer?: string;
+      expiresIn?: string;
+      foreignKey?: boolean;
+    } = {},
   ): Promise<string> {
     const { oid, email, name, ...rest } = claims;
     return new SignJWT({
@@ -97,8 +103,11 @@ export class Harness {
     const email = `${name}@${DOMAIN}`;
     const handle = createDatabase(DATABASE_URL, { max: 1 });
     try {
-      await handle.db.insert(users).values({ id, entraOid: oid, email, displayName: name, status: 'active' });
-      if (roles.length) await handle.db.insert(userRoles).values(roles.map((role) => ({ userId: id, role })));
+      await handle.db
+        .insert(users)
+        .values({ id, entraOid: oid, email, displayName: name, status: 'active' });
+      if (roles.length)
+        await handle.db.insert(userRoles).values(roles.map((role) => ({ userId: id, role })));
     } finally {
       await handle.close();
     }
@@ -129,7 +138,10 @@ export class Harness {
   }
 
   /** Comprueba que la respuesta cumple el contrato OpenAPI para esa operación. */
-  expectContract(operationId: string, response: { status: number; body: unknown; headers: Record<string, unknown> }) {
+  expectContract(
+    operationId: string,
+    response: { status: number; body: unknown; headers: Record<string, unknown> },
+  ) {
     const errors = this.contract.validateResponse(operationId, response.status, response.body);
     expect(errors, `respuesta ${response.status} de ${operationId} fuera del contrato`).toEqual([]);
     if (response.status >= 400) {
@@ -142,7 +154,9 @@ async function resetDatabase(): Promise<void> {
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
   try {
-    await client.query('drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;');
+    await client.query(
+      'drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;',
+    );
   } finally {
     await client.end();
   }

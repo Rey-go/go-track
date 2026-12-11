@@ -38,7 +38,8 @@ export class EntraTokenVerifier implements TokenVerifier {
       keys ??
       createRemoteJWKSet(
         new URL(
-          config.ENTRA_JWKS_URI ?? `https://login.microsoftonline.com/${tenant}/discovery/v2.0/keys`,
+          config.ENTRA_JWKS_URI ??
+            `https://login.microsoftonline.com/${tenant}/discovery/v2.0/keys`,
         ),
       );
   }

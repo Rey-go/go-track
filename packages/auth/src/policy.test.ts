@@ -115,9 +115,9 @@ describe('cambio de roles', () => {
   });
 
   it('nadie cambia sus propios roles', () => {
-    expect(
-      checkRoleChange({ ...base, actorRoles: ['super_admin'], targetId: 'admin1' }),
-    ).toBe('cannot_change_own_roles');
+    expect(checkRoleChange({ ...base, actorRoles: ['super_admin'], targetId: 'admin1' })).toBe(
+      'cannot_change_own_roles',
+    );
   });
 
   it('un Administrador no puede crear Super Admins', () => {

@@ -14,7 +14,13 @@ export class AuditController {
   @RequirePermission('audit:read')
   list(
     @Query()
-    query: { limit?: number; cursor?: string; actorId?: string; entityType?: string; entityId?: string },
+    query: {
+      limit?: number;
+      cursor?: string;
+      actorId?: string;
+      entityType?: string;
+      entityId?: string;
+    },
   ): Promise<Schema<'AuditPage'>> {
     return this.audit.list({ ...query, limit: query.limit ?? DEFAULT_PAGE_SIZE });
   }

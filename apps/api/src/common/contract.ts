@@ -98,7 +98,8 @@ export class ContractValidator {
       }
     }
 
-    if (errors.length) throw Problem.badRequest('La solicitud no cumple el contrato de la API', errors);
+    if (errors.length)
+      throw Problem.badRequest('La solicitud no cumple el contrato de la API', errors);
   }
 
   /** Valida una respuesta contra el contrato. Devuelve los errores (vacío si es válida). */
@@ -111,11 +112,12 @@ export class ContractValidator {
     const content = (response as JsonObject).content as JsonObject | undefined;
     if (!content) return body === undefined || body === '' ? [] : ['El contrato no declara cuerpo'];
     const media = (content['application/json'] ?? content['application/problem+json']) as
-      | JsonObject
-      | undefined;
+      JsonObject | undefined;
     if (!media?.schema) return [];
     const validate = this.strictAjv.compile(this.rebase(media.schema as JsonObject));
-    return validate(body) ? [] : toFieldErrors(validate.errors, 'body').map((e) => `${e.path}: ${e.message}`);
+    return validate(body)
+      ? []
+      : toFieldErrors(validate.errors, 'body').map((e) => `${e.path}: ${e.message}`);
   }
 
   private createAjv(coerce: boolean): Ajv2020 {
@@ -150,8 +152,7 @@ export class ContractValidator {
         const requestBody = this.resolve(operation.requestBody) as JsonObject | undefined;
         const bodySchema = (
           (requestBody?.content as JsonObject | undefined)?.['application/json'] as
-            | JsonObject
-            | undefined
+            JsonObject | undefined
         )?.schema as JsonObject | undefined;
 
         this.operations.set(operationId, {
@@ -180,7 +181,9 @@ export class ContractValidator {
     const key = (name: string) => (location === 'header' ? name.toLowerCase() : name);
     const schema = {
       type: 'object',
-      properties: Object.fromEntries(selected.map((p) => [key(p.name), this.rebase(p.schema ?? {})])),
+      properties: Object.fromEntries(
+        selected.map((p) => [key(p.name), this.rebase(p.schema ?? {})]),
+      ),
       required: selected.filter((p) => p.required).map((p) => key(p.name)),
     };
     return (coerce ? this.coercingAjv : this.strictAjv).compile(schema);
@@ -198,7 +201,10 @@ export class ContractValidator {
     const target = ref
       .replace(/^#\//, '')
       .split('/')
-      .reduce<unknown>((node, part) => (node as JsonObject | undefined)?.[decodePointer(part)], this.spec);
+      .reduce<unknown>(
+        (node, part) => (node as JsonObject | undefined)?.[decodePointer(part)],
+        this.spec,
+      );
     return this.resolve(target);
   }
 

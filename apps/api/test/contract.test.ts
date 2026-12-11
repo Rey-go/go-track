@@ -9,7 +9,8 @@ describe('contrato OpenAPI', () => {
   beforeAll(() => h.start());
   afterAll(() => h.stop());
 
-  const schemas = (loadOpenApi().components as { schemas: Record<string, { enum?: string[] }> }).schemas;
+  const schemas = (loadOpenApi().components as { schemas: Record<string, { enum?: string[] }> })
+    .schemas;
 
   it('los roles del contrato son exactamente los de la plataforma', () => {
     expect(schemas.RoleKey!.enum).toEqual([...ROLE_KEYS]);
@@ -37,7 +38,13 @@ describe('contrato OpenAPI', () => {
   });
 
   it('la validación de respuestas detecta lo que no cumple el contrato', () => {
-    expect(h.contract.validateResponse('getHealth', 200, { status: 'ok', version: '1', checks: { database: 'ok' } })).toEqual([]);
+    expect(
+      h.contract.validateResponse('getHealth', 200, {
+        status: 'ok',
+        version: '1',
+        checks: { database: 'ok' },
+      }),
+    ).toEqual([]);
     expect(h.contract.validateResponse('getHealth', 200, { status: 'excelente' })).not.toEqual([]);
     expect(h.contract.validateResponse('getHealth', 418, {})).not.toEqual([]);
   });

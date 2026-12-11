@@ -10,16 +10,16 @@ go-track es el **"super track" de Go**: un solo lugar para atender tickets, gest
 
 **Lo que tiene que lograr:**
 
-| # | Capacidad | Resultado esperado |
-|---|---|---|
-| 1 | Tickets con SLA | Nadie pierde un ticket; el sistema avisa antes de que venza el SLA |
-| 2 | Proyectos | Fases, tareas, entregables, responsables y avance en una vista |
-| 3 | Carga de horas | Horas por ticket y por tarea, con aprobación y valorización |
-| 4 | Pagos | Hitos de facturación y estado de pago por proyecto y por track |
-| 5 | Notificaciones | Web, push en el teléfono, WhatsApp, Teams y correo |
-| 6 | App instalable | PWA con icono de Go-SCM, instalable en teléfono y escritorio |
-| 7 | MCP | Claude y otros agentes pueden consultar y operar go-track |
-| 8 | Seguridad | Login con Microsoft (dominio de Go) y roles estrictos: no todos ven todo |
+| #   | Capacidad       | Resultado esperado                                                       |
+| --- | --------------- | ------------------------------------------------------------------------ |
+| 1   | Tickets con SLA | Nadie pierde un ticket; el sistema avisa antes de que venza el SLA       |
+| 2   | Proyectos       | Fases, tareas, entregables, responsables y avance en una vista           |
+| 3   | Carga de horas  | Horas por ticket y por tarea, con aprobación y valorización              |
+| 4   | Pagos           | Hitos de facturación y estado de pago por proyecto y por track           |
+| 5   | Notificaciones  | Web, push en el teléfono, WhatsApp, Teams y correo                       |
+| 6   | App instalable  | PWA con icono de Go-SCM, instalable en teléfono y escritorio             |
+| 7   | MCP             | Claude y otros agentes pueden consultar y operar go-track                |
+| 8   | Seguridad       | Login con Microsoft (dominio de Go) y roles estrictos: no todos ven todo |
 
 ---
 
@@ -83,36 +83,36 @@ flowchart LR
 
 ### Componentes
 
-| Componente | Responsabilidad |
-|---|---|
-| **API** | Única puerta de entrada a los datos. Autenticación, autorización, reglas de negocio, validación y emisión de eventos. |
-| **Web / PWA** | Interfaz de usuario. Instalable, con push y uso básico sin conexión. Solo habla con la API. |
-| **Worker** | Procesa colas: notificaciones, cálculo y vigilancia de SLA, recordatorios de horas, webhooks e informes. |
-| **Motor de notificaciones** | Decide a quién, por qué canal y con qué plantilla avisar, según eventos y preferencias del usuario. |
-| **Servidor MCP** | Expone herramientas de go-track a Claude y otros agentes, usando la API con los permisos del usuario. |
-| **Webhook de WhatsApp** | Recibe mensajes y respuestas de WhatsApp y los convierte en llamadas a la API. |
+| Componente                  | Responsabilidad                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **API**                     | Única puerta de entrada a los datos. Autenticación, autorización, reglas de negocio, validación y emisión de eventos. |
+| **Web / PWA**               | Interfaz de usuario. Instalable, con push y uso básico sin conexión. Solo habla con la API.                           |
+| **Worker**                  | Procesa colas: notificaciones, cálculo y vigilancia de SLA, recordatorios de horas, webhooks e informes.              |
+| **Motor de notificaciones** | Decide a quién, por qué canal y con qué plantilla avisar, según eventos y preferencias del usuario.                   |
+| **Servidor MCP**            | Expone herramientas de go-track a Claude y otros agentes, usando la API con los permisos del usuario.                 |
+| **Webhook de WhatsApp**     | Recibe mensajes y respuestas de WhatsApp y los convierte en llamadas a la API.                                        |
 
 ---
 
 ## 4. Stack tecnológico
 
-| Capa | Tecnología | Por qué |
-|---|---|---|
-| Lenguaje | **TypeScript** en todo el proyecto | Un solo lenguaje y tipos compartidos entre API, web, MCP y SDK |
-| Contrato | **OpenAPI 3.1** | Fuente de verdad de la API; de él se generan el SDK, la documentación y la validación |
-| API | **NestJS** sobre Fastify | Módulos, inyección de dependencias, guards para permisos y buen rendimiento |
-| Base de datos | **PostgreSQL 16** | Relacional, robusta, con Row Level Security como segunda capa de seguridad |
-| ORM | **Prisma** o **Drizzle** | Migraciones versionadas y consultas tipadas |
-| Colas | **Redis + BullMQ** | Trabajos en segundo plano, reintentos y tareas programadas (SLA, recordatorios) |
-| Frontend | **Next.js** (App Router) + **Tailwind** + **shadcn/ui** | UI moderna, rápida y accesible |
-| PWA | Web App Manifest + Service Worker (**Serwist**) | Instalable, push y caché sin conexión |
-| Autenticación | **Microsoft Entra ID** (OIDC + PKCE) con **MSAL** | Login con la cuenta de Go |
-| MCP | **@modelcontextprotocol/sdk** | SDK oficial de MCP |
-| WhatsApp | **WhatsApp Business Cloud API** (Meta, oficial) | Canal oficial y estable, con plantillas aprobadas |
-| Correo y Teams | **Microsoft Graph** | Ya está en el ecosistema de Go |
-| Observabilidad | **OpenTelemetry** + Azure Application Insights | Trazas, métricas y logs de punta a punta |
-| Infraestructura | **Azure**: Container Apps, PostgreSQL Flexible Server, Cache for Redis, Blob Storage y Key Vault | Encaja con Entra ID y Microsoft 365 |
-| CI/CD | **GitHub Actions** | Pruebas, lint del contrato, build y despliegue |
+| Capa            | Tecnología                                                                                       | Por qué                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Lenguaje        | **TypeScript** en todo el proyecto                                                               | Un solo lenguaje y tipos compartidos entre API, web, MCP y SDK                        |
+| Contrato        | **OpenAPI 3.1**                                                                                  | Fuente de verdad de la API; de él se generan el SDK, la documentación y la validación |
+| API             | **NestJS** sobre Fastify                                                                         | Módulos, inyección de dependencias, guards para permisos y buen rendimiento           |
+| Base de datos   | **PostgreSQL 16**                                                                                | Relacional, robusta, con Row Level Security como segunda capa de seguridad            |
+| ORM             | **Drizzle**                                                                                      | Migraciones versionadas y consultas tipadas                                           |
+| Colas           | **Redis + BullMQ**                                                                               | Trabajos en segundo plano, reintentos y tareas programadas (SLA, recordatorios)       |
+| Frontend        | **Next.js** (App Router) + **Tailwind** + **shadcn/ui**                                          | UI moderna, rápida y accesible                                                        |
+| PWA             | Web App Manifest + Service Worker (**Serwist**)                                                  | Instalable, push y caché sin conexión                                                 |
+| Autenticación   | **Microsoft Entra ID** (OIDC + PKCE) con **MSAL**                                                | Login con la cuenta de Go                                                             |
+| MCP             | **@modelcontextprotocol/sdk**                                                                    | SDK oficial de MCP                                                                    |
+| WhatsApp        | **WhatsApp Business Cloud API** (Meta, oficial)                                                  | Canal oficial y estable, con plantillas aprobadas                                     |
+| Correo y Teams  | **Microsoft Graph**                                                                              | Ya está en el ecosistema de Go                                                        |
+| Observabilidad  | **OpenTelemetry** + Azure Application Insights                                                   | Trazas, métricas y logs de punta a punta                                              |
+| Infraestructura | **Azure**: Container Apps, PostgreSQL Flexible Server, Cache for Redis, Blob Storage y Key Vault | Encaja con Entra ID y Microsoft 365                                                   |
+| CI/CD           | **GitHub Actions**                                                                               | Pruebas, lint del contrato, build y despliegue                                        |
 
 ---
 
@@ -137,39 +137,39 @@ flowchart LR
 
 ### Convenciones
 
-| Tema | Regla |
-|---|---|
-| Versión | Prefijo `/api/v1`. Un cambio incompatible crea `/api/v2`. |
-| Recursos | Sustantivos en plural y kebab-case: `/projects/{id}/time-entries` |
-| IDs | UUID v7 (ordenables por fecha) |
-| Paginación | Por cursor: `?limit=50&cursor=...` |
-| Filtros y orden | `?status=open&priority=high&sort=-createdAt` |
-| Errores | Formato **RFC 9457** (`application/problem+json`) |
-| Idempotencia | Header `Idempotency-Key` en los POST de creación y pagos |
-| Concurrencia | `ETag` / `If-Match` para evitar que dos personas se pisen los cambios |
-| Fechas | ISO 8601 en UTC. La zona horaria del usuario se aplica en la interfaz. |
-| Webhooks | Eventos firmados con HMAC para integraciones externas |
+| Tema            | Regla                                                                  |
+| --------------- | ---------------------------------------------------------------------- |
+| Versión         | Prefijo `/api/v1`. Un cambio incompatible crea `/api/v2`.              |
+| Recursos        | Sustantivos en plural y kebab-case: `/projects/{id}/time-entries`      |
+| IDs             | UUID v7 (ordenables por fecha)                                         |
+| Paginación      | Por cursor: `?limit=50&cursor=...`                                     |
+| Filtros y orden | `?status=open&priority=high&sort=-createdAt`                           |
+| Errores         | Formato **RFC 9457** (`application/problem+json`)                      |
+| Idempotencia    | Header `Idempotency-Key` en los POST de creación y pagos               |
+| Concurrencia    | `ETag` / `If-Match` para evitar que dos personas se pisen los cambios  |
+| Fechas          | ISO 8601 en UTC. La zona horaria del usuario se aplica en la interfaz. |
+| Webhooks        | Eventos firmados con HMAC para integraciones externas                  |
 
 ### Recursos principales
 
-| Recurso | Endpoints (resumen) |
-|---|---|
-| Sesión | `GET /me`, `GET /me/permissions`, `PATCH /me/preferences` |
-| Usuarios | `GET/POST /users`, `PATCH /users/{id}`, `POST /users/{id}/deactivate` |
-| Roles | `GET /roles`, `PUT /users/{id}/roles` |
-| Clientes | `GET/POST /clients`, `GET/PATCH /clients/{id}` |
-| Contratos y SLA | `GET/POST /clients/{id}/contracts`, `GET/POST /sla-policies` |
-| Proyectos | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `GET/PUT /projects/{id}/members` |
-| Fases y tareas | `GET/POST /projects/{id}/phases`, `GET/POST /projects/{id}/tasks` |
-| Tickets | `GET/POST /tickets`, `GET/PATCH /tickets/{id}`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/transition` |
-| Comentarios | `GET/POST /tickets/{id}/comments` |
-| Adjuntos | `POST /attachments` (URL firmada), `GET /attachments/{id}` |
-| Horas | `GET/POST /time-entries`, `POST /time-entries/{id}/submit`, `POST /time-entries/approve` |
-| Pagos | `GET/POST /projects/{id}/billing-milestones`, `GET/POST /invoices`, `POST /invoices/{id}/payments` |
-| Notificaciones | `GET /notifications`, `POST /notifications/read`, `PUT /me/notification-settings` |
-| Push | `POST /me/push-subscriptions` |
-| Informes | `GET /reports/sla`, `GET /reports/hours`, `GET /reports/profitability` |
-| Auditoría | `GET /audit-log` |
+| Recurso         | Endpoints (resumen)                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| Sesión          | `GET /me`, `GET /me/permissions`, `PATCH /me/preferences`                                                    |
+| Usuarios        | `GET/POST /users`, `GET/PATCH /users/{id}` (incluye suspender y desactivar)                                  |
+| Roles           | `GET /roles`, `PUT /users/{id}/roles`                                                                        |
+| Clientes        | `GET/POST /clients`, `GET/PATCH /clients/{id}`                                                               |
+| Contratos y SLA | `GET/POST /clients/{id}/contracts`, `GET/POST /sla-policies`                                                 |
+| Proyectos       | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `GET/PUT /projects/{id}/members`                           |
+| Fases y tareas  | `GET/POST /projects/{id}/phases`, `GET/POST /projects/{id}/tasks`                                            |
+| Tickets         | `GET/POST /tickets`, `GET/PATCH /tickets/{id}`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/transition` |
+| Comentarios     | `GET/POST /tickets/{id}/comments`                                                                            |
+| Adjuntos        | `POST /attachments` (URL firmada), `GET /attachments/{id}`                                                   |
+| Horas           | `GET/POST /time-entries`, `POST /time-entries/{id}/submit`, `POST /time-entries/approve`                     |
+| Pagos           | `GET/POST /projects/{id}/billing-milestones`, `GET/POST /invoices`, `POST /invoices/{id}/payments`           |
+| Notificaciones  | `GET /notifications`, `POST /notifications/read`, `PUT /me/notification-settings`                            |
+| Push            | `POST /me/push-subscriptions`                                                                                |
+| Informes        | `GET /reports/sla`, `GET /reports/hours`, `GET /reports/profitability`                                       |
+| Auditoría       | `GET /audit-log`                                                                                             |
 
 ---
 
@@ -221,52 +221,52 @@ permitido = rol_concede(permiso) AND alcance_cubre(recurso)
 
 **Alcances:**
 
-| Alcance | Significado |
-|---|---|
-| `global` | Todos los registros de la plataforma |
-| `client` | Registros de los clientes asignados |
-| `project` | Registros de los proyectos donde es miembro |
-| `own` | Solo los registros propios (mis tickets, mis horas) |
+| Alcance   | Significado                                         |
+| --------- | --------------------------------------------------- |
+| `global`  | Todos los registros de la plataforma                |
+| `client`  | Registros de los clientes asignados                 |
+| `project` | Registros de los proyectos donde es miembro         |
+| `own`     | Solo los registros propios (mis tickets, mis horas) |
 
 ### 6.3 Roles
 
-| Rol | Para quién | Alcance |
-|---|---|---|
-| **Super Admin** | Dueños de la plataforma (2 o 3 personas) | Global, incluida la seguridad |
-| **Administrador** | Gestión de usuarios, clientes y configuración | Global, sin finanzas salvo que se le conceda |
-| **Director** | Dirección y gerencia | Global en lectura; aprueba y ve rentabilidad |
-| **Finanzas** | Facturación y cobranza | Global en pagos y horas valorizadas |
-| **Delivery Manager** | Responsable de una cartera de clientes | Clientes asignados |
-| **Project Manager** | Lidera proyectos | Proyectos donde es PM |
-| **Consultor** | Ejecuta tareas y atiende tickets | Proyectos donde es miembro |
-| **Agente de soporte** | Mesa de ayuda / AMS | Colas de tickets asignadas |
-| **Cliente** *(fase posterior)* | Usuario del cliente | Sus proyectos; solo información marcada como visible para el cliente |
+| Rol                            | Para quién                                    | Alcance                                                              |
+| ------------------------------ | --------------------------------------------- | -------------------------------------------------------------------- |
+| **Super Admin**                | Dueños de la plataforma (2 o 3 personas)      | Global, incluida la seguridad                                        |
+| **Administrador**              | Gestión de usuarios, clientes y configuración | Global, sin finanzas salvo que se le conceda                         |
+| **Director**                   | Dirección y gerencia                          | Global en lectura; aprueba y ve rentabilidad                         |
+| **Finanzas**                   | Facturación y cobranza                        | Global en pagos y horas valorizadas                                  |
+| **Delivery Manager**           | Responsable de una cartera de clientes        | Clientes asignados                                                   |
+| **Project Manager**            | Lidera proyectos                              | Proyectos donde es PM                                                |
+| **Consultor**                  | Ejecuta tareas y atiende tickets              | Proyectos donde es miembro                                           |
+| **Agente de soporte**          | Mesa de ayuda / AMS                           | Colas de tickets asignadas                                           |
+| **Cliente** _(fase posterior)_ | Usuario del cliente                           | Sus proyectos; solo información marcada como visible para el cliente |
 
 ### 6.4 Matriz de permisos
 
 Leyenda: ✅ total · 👁 solo lectura · 🔸 solo en su alcance · ❌ sin acceso
 
-| Permiso | Super Admin | Admin | Director | Finanzas | Delivery Mgr | PM | Consultor | Soporte | Cliente |
-|---|---|---|---|---|---|---|---|---|---|
-| Gestionar usuarios y accesos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Asignar roles | ✅ | 🔸¹ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Gestionar clientes y contratos | ✅ | ✅ | 👁 | 👁 | 🔸 | 👁🔸 | ❌ | ❌ | ❌ |
-| Configurar políticas de SLA | ✅ | ✅ | 👁 | ❌ | 🔸 | 👁🔸 | ❌ | 👁🔸 | ❌ |
-| Crear proyectos | ✅ | ✅ | ✅ | ❌ | 🔸 | ❌ | ❌ | ❌ | ❌ |
-| Editar proyecto, fases y tareas | ✅ | ✅ | ✅ | ❌ | 🔸 | 🔸 | 🔸² | ❌ | ❌ |
-| Ver proyectos | ✅ | ✅ | ✅ | 👁 | 🔸 | 🔸 | 🔸 | ❌ | 🔸³ |
-| Crear tickets | ✅ | ✅ | ✅ | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | 🔸 |
-| Asignar y priorizar tickets | ✅ | ✅ | ✅ | ❌ | 🔸 | 🔸 | ❌ | 🔸 | ❌ |
-| Atender tickets (comentar, cambiar estado) | ✅ | ✅ | ✅ | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | 🔸³ |
-| Ver comentarios internos | ✅ | ✅ | ✅ | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | ❌ |
-| Registrar horas propias | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | 🔸 | 🔸 | ❌ |
-| Ver horas del equipo | ✅ | ✅ | ✅ | ✅ | 🔸 | 🔸 | ❌ | ❌ | 👁🔸⁴ |
-| Aprobar horas | ✅ | ❌ | ✅ | ❌ | 🔸 | 🔸 | ❌ | ❌ | ❌ |
-| Ver tarifas y costos | ✅ | ❌ | ✅ | ✅ | 🔸 | ❌ | ❌ | ❌ | ❌ |
-| Gestionar hitos de pago y facturas | ✅ | ❌ | 👁 | ✅ | 👁🔸 | 👁🔸⁵ | ❌ | ❌ | ❌ |
-| Registrar pagos recibidos | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Ver informes de rentabilidad | ✅ | ❌ | ✅ | ✅ | 🔸 | ❌ | ❌ | ❌ | ❌ |
-| Ver auditoría | ✅ | 👁 | 👁 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Permiso                                    | Super Admin | Admin | Director | Finanzas | Delivery Mgr | PM   | Consultor | Soporte | Cliente |
+| ------------------------------------------ | ----------- | ----- | -------- | -------- | ------------ | ---- | --------- | ------- | ------- |
+| Gestionar usuarios y accesos               | ✅          | ✅    | ❌       | ❌       | ❌           | ❌   | ❌        | ❌      | ❌      |
+| Asignar roles                              | ✅          | 🔸¹   | ❌       | ❌       | ❌           | ❌   | ❌        | ❌      | ❌      |
+| Gestionar clientes y contratos             | ✅          | ✅    | 👁        | 👁        | 🔸           | 👁🔸  | ❌        | ❌      | ❌      |
+| Configurar políticas de SLA                | ✅          | ✅    | 👁        | ❌       | 🔸           | 👁🔸  | ❌        | 👁🔸     | ❌      |
+| Crear proyectos                            | ✅          | ✅    | ✅       | ❌       | 🔸           | ❌   | ❌        | ❌      | ❌      |
+| Editar proyecto, fases y tareas            | ✅          | ✅    | ✅       | ❌       | 🔸           | 🔸   | 🔸²       | ❌      | ❌      |
+| Ver proyectos                              | ✅          | ✅    | ✅       | 👁        | 🔸           | 🔸   | 🔸        | ❌      | 🔸³     |
+| Crear tickets                              | ✅          | ✅    | ✅       | ❌       | 🔸           | 🔸   | 🔸        | 🔸      | 🔸      |
+| Asignar y priorizar tickets                | ✅          | ✅    | ✅       | ❌       | 🔸           | 🔸   | ❌        | 🔸      | ❌      |
+| Atender tickets (comentar, cambiar estado) | ✅          | ✅    | ✅       | ❌       | 🔸           | 🔸   | 🔸        | 🔸      | 🔸³     |
+| Ver comentarios internos                   | ✅          | ✅    | ✅       | ❌       | 🔸           | 🔸   | 🔸        | 🔸      | ❌      |
+| Registrar horas propias                    | ✅          | ✅    | ✅       | ❌       | ✅           | ✅   | 🔸        | 🔸      | ❌      |
+| Ver horas del equipo                       | ✅          | ✅    | ✅       | ✅       | 🔸           | 🔸   | ❌        | ❌      | 👁🔸⁴    |
+| Aprobar horas                              | ✅          | ❌    | ✅       | ❌       | 🔸           | 🔸   | ❌        | ❌      | ❌      |
+| Ver tarifas y costos                       | ✅          | ❌    | ✅       | ✅       | 🔸           | ❌   | ❌        | ❌      | ❌      |
+| Gestionar hitos de pago y facturas         | ✅          | ❌    | 👁        | ✅       | 👁🔸          | 👁🔸⁵ | ❌        | ❌      | ❌      |
+| Registrar pagos recibidos                  | ✅          | ❌    | ❌       | ✅       | ❌           | ❌   | ❌        | ❌      | ❌      |
+| Ver informes de rentabilidad               | ✅          | ❌    | ✅       | ✅       | 🔸           | ❌   | ❌        | ❌      | ❌      |
+| Ver auditoría                              | ✅          | 👁     | 👁        | ❌       | ❌           | ❌   | ❌        | ❌      | ❌      |
 
 1. Un Administrador no puede crear Super Admins ni darse más permisos a sí mismo.
 2. Solo las tareas que tiene asignadas.
@@ -280,9 +280,10 @@ Los permisos se aplican en **tres capas**, para que un error en una no exponga d
 
 1. **API (guards de NestJS):** cada endpoint declara el permiso requerido, por ejemplo `@Requires('time-entry:approve')`. Un servicio de políticas resuelve el rol y el alcance.
 2. **Consultas filtradas por alcance:** los listados siempre se filtran por lo que el usuario puede ver. Nunca se trae todo para filtrar después.
-3. **PostgreSQL Row Level Security:** la base de datos rechaza filas fuera del alcance aunque la consulta tenga un error.
+3. **PostgreSQL Row Level Security:** la base de datos rechaza filas fuera del alcance aunque la consulta tenga un error. Se activa desde la etapa 1, en las tablas con datos por cliente y proyecto.
 
 Además:
+
 - **Campos sensibles** (tarifas, costos, montos) se eliminan de la respuesta si el usuario no tiene `finance:read`. La interfaz nunca recibe datos que no puede mostrar.
 - `GET /me/permissions` devuelve los permisos efectivos, y la interfaz oculta botones y menús según ellos. Esto es solo comodidad: **la seguridad real está en la API**.
 - Los permisos se definen en código como **constantes versionadas** (`ticket:create`, `invoice:write`...) y los roles son conjuntos de permisos. Se pueden crear roles personalizados más adelante sin tocar el código.
@@ -368,28 +369,28 @@ flowchart LR
 
 ### 8.2 Canales
 
-| Canal | Tecnología | Notas |
-|---|---|---|
-| En la app | Centro de notificaciones con tiempo real (SSE) | Siempre activo |
-| Push en el teléfono | **Web Push (VAPID)** desde la PWA | Android y escritorio sin restricciones. iPhone requiere iOS 16.4 o superior y tener la app agregada a la pantalla de inicio. |
-| WhatsApp | **WhatsApp Business Cloud API** de Meta | Requiere un número de WhatsApp Business de Go y plantillas aprobadas por Meta para iniciar conversaciones. El usuario debe dar su consentimiento (opt-in). |
-| Microsoft Teams | Microsoft Graph o bot de Teams | Mensajes al usuario o a un canal del proyecto |
-| Correo | Microsoft Graph (`sendMail`) | Resúmenes diarios y avisos formales |
+| Canal               | Tecnología                                     | Notas                                                                                                                                                      |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| En la app           | Centro de notificaciones con tiempo real (SSE) | Siempre activo                                                                                                                                             |
+| Push en el teléfono | **Web Push (VAPID)** desde la PWA              | Android y escritorio sin restricciones. iPhone requiere iOS 16.4 o superior y tener la app agregada a la pantalla de inicio.                               |
+| WhatsApp            | **WhatsApp Business Cloud API** de Meta        | Requiere un número de WhatsApp Business de Go y plantillas aprobadas por Meta para iniciar conversaciones. El usuario debe dar su consentimiento (opt-in). |
+| Microsoft Teams     | Microsoft Graph o bot de Teams                 | Mensajes al usuario o a un canal del proyecto                                                                                                              |
+| Correo              | Microsoft Graph (`sendMail`)                   | Resúmenes diarios y avisos formales                                                                                                                        |
 
 ### 8.3 Eventos que notifican (inicial)
 
-| Evento | Destinatarios por defecto |
-|---|---|
-| Ticket creado | Responsable de la cola o del proyecto |
-| Ticket asignado a mí | Responsable |
-| Comentario o mención | Mencionados y observadores |
-| Cambio de estado | Solicitante y observadores |
-| SLA al 75 % / 90 % / vencido | Responsable → PM → Delivery Manager |
-| Ticket P1 creado | Responsable, PM y Delivery Manager por todos los canales |
-| Horas pendientes de aprobar | PM o Delivery Manager |
-| Horas sin cargar (viernes) | Consultor |
-| Hito listo para facturar | Finanzas y Delivery Manager |
-| Pago vencido | Finanzas y Director |
+| Evento                       | Destinatarios por defecto                                |
+| ---------------------------- | -------------------------------------------------------- |
+| Ticket creado                | Responsable de la cola o del proyecto                    |
+| Ticket asignado a mí         | Responsable                                              |
+| Comentario o mención         | Mencionados y observadores                               |
+| Cambio de estado             | Solicitante y observadores                               |
+| SLA al 75 % / 90 % / vencido | Responsable → PM → Delivery Manager                      |
+| Ticket P1 creado             | Responsable, PM y Delivery Manager por todos los canales |
+| Horas pendientes de aprobar  | PM o Delivery Manager                                    |
+| Horas sin cargar (viernes)   | Consultor                                                |
+| Hito listo para facturar     | Finanzas y Delivery Manager                              |
+| Pago vencido                 | Finanzas y Director                                      |
 
 ---
 
@@ -420,18 +421,18 @@ El servidor MCP permite que Claude (en Claude.ai, Claude Code o Teams) y otros a
 
 **Herramientas iniciales:**
 
-| Herramienta | Qué hace |
-|---|---|
+| Herramienta      | Qué hace                                                           |
+| ---------------- | ------------------------------------------------------------------ |
 | `search_tickets` | Buscar tickets por texto, estado, cliente, prioridad o responsable |
-| `get_ticket` | Detalle de un ticket con comentarios y SLA |
-| `create_ticket` | Crear un ticket |
-| `update_ticket` | Cambiar estado, prioridad o responsable |
-| `add_comment` | Comentar un ticket |
-| `log_time` | Registrar horas |
-| `my_work` | Lo pendiente del usuario: tickets, tareas y horas por cargar |
-| `project_status` | Resumen de un proyecto: avance, SLA, horas y riesgos |
-| `sla_at_risk` | Tickets por vencer |
-| `hours_report` | Horas por proyecto, persona o periodo (según permisos) |
+| `get_ticket`     | Detalle de un ticket con comentarios y SLA                         |
+| `create_ticket`  | Crear un ticket                                                    |
+| `update_ticket`  | Cambiar estado, prioridad o responsable                            |
+| `add_comment`    | Comentar un ticket                                                 |
+| `log_time`       | Registrar horas                                                    |
+| `my_work`        | Lo pendiente del usuario: tickets, tareas y horas por cargar       |
+| `project_status` | Resumen de un proyecto: avance, SLA, horas y riesgos               |
+| `sla_at_risk`    | Tickets por vencer                                                 |
+| `hours_report`   | Horas por proyecto, persona o periodo (según permisos)             |
 
 Ejemplos de uso: "¿qué tickets de mi cliente vencen hoy?", "carga 3 horas al GT-1042", "prepárame el status report del proyecto X".
 
@@ -440,7 +441,7 @@ Ejemplos de uso: "¿qué tickets de mi cliente vencen hoy?", "carga 3 horas al G
 ## 11. App instalable (PWA) con icono de Go-SCM
 
 - **Web App Manifest** con nombre "go-track", colores de marca Go-SCM (azul marino y ámbar), `display: standalone` y accesos directos ("Nuevo ticket", "Mis tickets", "Cargar horas").
-- **Iconos:** 192 y 512 px, versión *maskable* para Android, `apple-touch-icon` para iPhone y favicon. Se generan a partir del logo oficial de Go-SCM, que hay que conseguir en vector (SVG o AI).
+- **Iconos:** 192 y 512 px, versión _maskable_ para Android, `apple-touch-icon` para iPhone y favicon. Se generan a partir del logo oficial de Go-SCM, que hay que conseguir en vector (SVG o AI).
 - **Service worker:** caché de la interfaz, notificaciones push y cola de acciones sin conexión (por ejemplo, horas cargadas sin señal que se envían al reconectar).
 - **Instalación guiada:** botón "Instalar go-track" en Android y escritorio, e instrucciones paso a paso en iPhone ("Compartir → Agregar a inicio").
 - **Distribución en tiendas (opcional, más adelante):** empaquetar la misma PWA con Capacitor o como TWA para publicarla en Google Play y App Store.
@@ -477,23 +478,23 @@ erDiagram
 
 **Entidades clave:**
 
-| Entidad | Campos principales |
-|---|---|
-| `user` | id, entra_oid, email, nombre, estado (invitado, activo, suspendido), teléfono verificado |
-| `role` / `permission` | roles como conjuntos de permisos |
-| `client` | razón social, país, zona horaria, calendario laboral |
-| `contract` | cliente, tipo (fijo, T&M, bolsa, AMS), vigencia, bolsa de horas, moneda |
-| `sla_policy` | contrato, prioridad, primera respuesta (min), resolución (min), calendario |
-| `project` | cliente, contrato, código, nombre, metodología, PM, estado, fechas |
-| `project_member` | proyecto, usuario, rol en el proyecto, % de asignación, tarifa |
-| `ticket` | código (GT-1042), tipo, prioridad, estado, responsable, solicitante, proyecto, vencimientos SLA |
-| `sla_clock` | ticket, métrica, inicio, pausas, vencimiento, cumplido |
-| `time_entry` | usuario, ticket o tarea, fecha, horas, facturable, estado, aprobador, tarifa al momento |
-| `billing_milestone` | proyecto, descripción, monto, moneda, fecha esperada, estado |
-| `invoice` / `payment` | número, monto, fecha, estado; pagos con referencia |
-| `notification` | usuario, evento, canal, estado de entrega, leída |
-| `channel_link` | usuario, canal (WhatsApp o Teams), identificador, verificado |
-| `audit_log` | actor, acción, entidad, antes/después, IP, fecha |
+| Entidad               | Campos principales                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `user`                | id, entra_oid, email, nombre, estado (invitado, activo, suspendido), teléfono verificado        |
+| `role` / `permission` | roles como conjuntos de permisos                                                                |
+| `client`              | razón social, país, zona horaria, calendario laboral                                            |
+| `contract`            | cliente, tipo (fijo, T&M, bolsa, AMS), vigencia, bolsa de horas, moneda                         |
+| `sla_policy`          | contrato, prioridad, primera respuesta (min), resolución (min), calendario                      |
+| `project`             | cliente, contrato, código, nombre, metodología, PM, estado, fechas                              |
+| `project_member`      | proyecto, usuario, rol en el proyecto, % de asignación, tarifa                                  |
+| `ticket`              | código (GT-1042), tipo, prioridad, estado, responsable, solicitante, proyecto, vencimientos SLA |
+| `sla_clock`           | ticket, métrica, inicio, pausas, vencimiento, cumplido                                          |
+| `time_entry`          | usuario, ticket o tarea, fecha, horas, facturable, estado, aprobador, tarifa al momento         |
+| `billing_milestone`   | proyecto, descripción, monto, moneda, fecha esperada, estado                                    |
+| `invoice` / `payment` | número, monto, fecha, estado; pagos con referencia                                              |
+| `notification`        | usuario, evento, canal, estado de entrega, leída                                                |
+| `channel_link`        | usuario, canal (WhatsApp o Teams), identificador, verificado                                    |
+| `audit_log`           | actor, acción, entidad, antes/después, IP, fecha                                                |
 
 Todas las tablas incluyen `created_at`, `updated_at`, `created_by` y borrado lógico donde aplica.
 
@@ -540,27 +541,27 @@ go-track/
 
 ## 15. Plan por etapas
 
-| Etapa | Contenido | Resultado |
-|---|---|---|
-| **0. Fundaciones** | Monorepo, contrato OpenAPI base, CI/CD, login con Microsoft, usuarios, roles y permisos, auditoría | Se puede entrar y administrar quién accede |
-| **1. Tickets + SLA** | Clientes, contratos, políticas de SLA, tickets, comentarios, adjuntos y vistas | Mesa de ayuda operativa |
-| **2. PWA + notificaciones** | Instalable con icono Go-SCM, push, notificaciones en la app, correo y Teams | Avisos en el teléfono |
-| **3. Proyectos + horas** | Proyectos, fases, tareas, miembros, carga y aprobación de horas | Gestión de proyectos y tiempo |
-| **4. Pagos** | Tarifas, hitos, facturas, pagos e informes de rentabilidad | Control financiero por proyecto |
-| **5. WhatsApp + MCP** | Notificaciones y operación por WhatsApp; servidor MCP para Claude | go-track en todos los canales |
-| **6. Clientes externos** | Acceso de clientes, portal de tickets y avance | Transparencia con el cliente |
+| Etapa                       | Contenido                                                                                          | Resultado                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **0. Fundaciones**          | Monorepo, contrato OpenAPI base, CI/CD, login con Microsoft, usuarios, roles y permisos, auditoría | Se puede entrar y administrar quién accede |
+| **1. Tickets + SLA**        | Clientes, contratos, políticas de SLA, tickets, comentarios, adjuntos y vistas                     | Mesa de ayuda operativa                    |
+| **2. PWA + notificaciones** | Instalable con icono Go-SCM, push, notificaciones en la app, correo y Teams                        | Avisos en el teléfono                      |
+| **3. Proyectos + horas**    | Proyectos, fases, tareas, miembros, carga y aprobación de horas                                    | Gestión de proyectos y tiempo              |
+| **4. Pagos**                | Tarifas, hitos, facturas, pagos e informes de rentabilidad                                         | Control financiero por proyecto            |
+| **5. WhatsApp + MCP**       | Notificaciones y operación por WhatsApp; servidor MCP para Claude                                  | go-track en todos los canales              |
+| **6. Clientes externos**    | Acceso de clientes, portal de tickets y avance                                                     | Transparencia con el cliente               |
 
 ---
 
 ## 16. Decisiones pendientes
 
-| # | Decisión | Opciones | Responsable |
-|---|---|---|---|
-| 1 | Nube de despliegue | Azure (recomendado) u otra | Go |
-| 2 | Número de WhatsApp Business | Número nuevo dedicado a go-track o uno existente | Go |
-| 3 | Logo oficial Go-SCM en vector | Necesario para los iconos de la app | Go |
-| 4 | Tenant de Entra ID y administrador que registre la app | Requiere un administrador de Microsoft 365 de Go | Go |
-| 5 | Monedas e impuestos para pagos | Moneda local, USD, otras | Finanzas |
-| 6 | Catálogo inicial de tipos de ticket, módulos y prioridades | Según los servicios de Go (SAP IBP, AMS, etc.) | Delivery |
-| 7 | Migración de datos desde ALM | Importar histórico o empezar desde cero | Go |
-| 8 | Mapeo de grupos de Entra ID a roles | Automático, manual o mixto | Go |
+| #   | Decisión                                                   | Opciones                                         | Responsable |
+| --- | ---------------------------------------------------------- | ------------------------------------------------ | ----------- |
+| 1   | Nube de despliegue                                         | Azure (recomendado) u otra                       | Go          |
+| 2   | Número de WhatsApp Business                                | Número nuevo dedicado a go-track o uno existente | Go          |
+| 3   | Logo oficial Go-SCM en vector                              | Necesario para los iconos de la app              | Go          |
+| 4   | Tenant de Entra ID y administrador que registre la app     | Requiere un administrador de Microsoft 365 de Go | Go          |
+| 5   | Monedas e impuestos para pagos                             | Moneda local, USD, otras                         | Finanzas    |
+| 6   | Catálogo inicial de tipos de ticket, módulos y prioridades | Según los servicios de Go (SAP IBP, AMS, etc.)   | Delivery    |
+| 7   | Migración de datos desde ALM                               | Importar histórico o empezar desde cero          | Go          |
+| 8   | Mapeo de grupos de Entra ID a roles                        | Automático, manual o mixto                       | Go          |

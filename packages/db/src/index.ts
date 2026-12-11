@@ -16,7 +16,10 @@ export interface DatabaseHandle {
   close: () => Promise<void>;
 }
 
-export function createDatabase(connectionString: string, options: { max?: number } = {}): DatabaseHandle {
+export function createDatabase(
+  connectionString: string,
+  options: { max?: number } = {},
+): DatabaseHandle {
   const pool = new pg.Pool({ connectionString, max: options.max ?? 10 });
   const db = drizzle(pool, { schema, casing: 'snake_case' });
   return { db, pool, close: () => pool.end() };

@@ -15,17 +15,26 @@ describe('inicio de sesión con Microsoft Entra ID', () => {
   });
 
   it('rechaza tokens firmados con otra llave', async () => {
-    const token = await h.token({ oid: randomUUID(), email: BOOTSTRAP_EMAIL }, { foreignKey: true });
+    const token = await h.token(
+      { oid: randomUUID(), email: BOOTSTRAP_EMAIL },
+      { foreignKey: true },
+    );
     expect((await h.request('GET', '/me', { token })).status).toBe(401);
   });
 
   it('rechaza tokens vencidos', async () => {
-    const token = await h.token({ oid: randomUUID(), email: BOOTSTRAP_EMAIL }, { expiresIn: '-5m' });
+    const token = await h.token(
+      { oid: randomUUID(), email: BOOTSTRAP_EMAIL },
+      { expiresIn: '-5m' },
+    );
     expect((await h.request('GET', '/me', { token })).status).toBe(401);
   });
 
   it('rechaza tokens emitidos para otra aplicación', async () => {
-    const token = await h.token({ oid: randomUUID(), email: BOOTSTRAP_EMAIL }, { audience: 'api://otra-app' });
+    const token = await h.token(
+      { oid: randomUUID(), email: BOOTSTRAP_EMAIL },
+      { audience: 'api://otra-app' },
+    );
     expect((await h.request('GET', '/me', { token })).status).toBe(401);
   });
 
@@ -52,7 +61,11 @@ describe('inicio de sesión con Microsoft Entra ID', () => {
     const token = await h.token({ oid, email: BOOTSTRAP_EMAIL, name: 'Fundador' });
     const res = await h.request('GET', '/me', { token });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ email: BOOTSTRAP_EMAIL, status: 'active', roles: ['super_admin'] });
+    expect(res.body).toMatchObject({
+      email: BOOTSTRAP_EMAIL,
+      status: 'active',
+      roles: ['super_admin'],
+    });
     h.expectContract('getMe', res);
 
     // El segundo inicio de sesión reutiliza la misma cuenta.
@@ -64,7 +77,11 @@ describe('inicio de sesión con Microsoft Entra ID', () => {
     const admin = await h.user(['admin']);
     const invited = await h.request('POST', '/users', {
       token: admin.token,
-      body: { email: `Nueva.Persona@${DOMAIN.toUpperCase()}`, displayName: 'Nueva Persona', roles: ['consultant'] },
+      body: {
+        email: `Nueva.Persona@${DOMAIN.toUpperCase()}`,
+        displayName: 'Nueva Persona',
+        roles: ['consultant'],
+      },
     });
     expect(invited.status).toBe(201);
     expect(invited.body).toMatchObject({ status: 'invited', email: `nueva.persona@${DOMAIN}` });
@@ -75,8 +92,13 @@ describe('inicio de sesión con Microsoft Entra ID', () => {
     expect(me.body).toMatchObject({ id: invited.body.id, status: 'active', roles: ['consultant'] });
     expect(me.body.lastLoginAt).not.toBeNull();
 
-    const audit = await h.request('GET', `/audit-log?entityId=${invited.body.id}`, { token: admin.token });
-    expect(audit.body.data.map((e: { action: string }) => e.action)).toEqual(['user.activated', 'user.invited']);
+    const audit = await h.request('GET', `/audit-log?entityId=${invited.body.id}`, {
+      token: admin.token,
+    });
+    expect(audit.body.data.map((e: { action: string }) => e.action)).toEqual([
+      'user.activated',
+      'user.invited',
+    ]);
   });
 
   it('un usuario suspendido pierde el acceso de inmediato', async () => {
@@ -84,7 +106,10 @@ describe('inicio de sesión con Microsoft Entra ID', () => {
     const consultant = await h.user(['consultant']);
     expect((await h.request('GET', '/me', { token: consultant.token })).status).toBe(200);
 
-    await h.request('PATCH', `/users/${consultant.id}`, { token: admin.token, body: { status: 'suspended' } });
+    await h.request('PATCH', `/users/${consultant.id}`, {
+      token: admin.token,
+      body: { status: 'suspended' },
+    });
     const res = await h.request('GET', '/me', { token: consultant.token });
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('access_suspended');

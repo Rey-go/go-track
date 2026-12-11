@@ -179,7 +179,10 @@ export class UsersService {
       filters.push(
         inArray(
           users.id,
-          this.db.select({ id: userRoles.userId }).from(userRoles).where(eq(userRoles.role, query.role)),
+          this.db
+            .select({ id: userRoles.userId })
+            .from(userRoles)
+            .where(eq(userRoles.role, query.role)),
         ),
       );
     }
@@ -349,11 +352,19 @@ export class UsersService {
           throw Problem.forbidden('cannot_change_own_status', 'No puedes cambiar tu propio estado');
         }
         // Quien nunca entró vuelve a quedar como invitado.
-        const next: UserStatus = body.status === 'active' && !row.entraOid ? 'invited' : body.status!;
+        const next: UserStatus =
+          body.status === 'active' && !row.entraOid ? 'invited' : body.status!;
         if (next !== row.status) {
           const losesAccess = next === 'suspended' || next === 'deactivated';
-          if (losesAccess && roles.includes('super_admin') && (await this.superAdminCount(tx)) <= 1) {
-            throw Problem.conflict('last_super_admin', 'No se puede dejar la plataforma sin Super Admin');
+          if (
+            losesAccess &&
+            roles.includes('super_admin') &&
+            (await this.superAdminCount(tx)) <= 1
+          ) {
+            throw Problem.conflict(
+              'last_super_admin',
+              'No se puede dejar la plataforma sin Super Admin',
+            );
           }
           changes.status = next;
         }
@@ -424,7 +435,9 @@ export class UsersService {
 
       await tx.delete(userRoles).where(eq(userRoles.userId, id));
       if (target.length) {
-        await tx.insert(userRoles).values(target.map((role) => ({ userId: id, role, grantedBy: actor.id })));
+        await tx
+          .insert(userRoles)
+          .values(target.map((role) => ({ userId: id, role, grantedBy: actor.id })));
       }
       const [updated] = await tx
         .update(users)

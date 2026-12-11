@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/main.js",
-    "dev": "node --watch --env-file-if-exists=../../.env dist/main.js",
+    "dev": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/main.js",
     "test": "vitest run"
   },
   "dependencies": {
@@ -34,5 +34,8 @@
     "pg": "^8.23.1",
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }
