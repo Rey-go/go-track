@@ -39,7 +39,7 @@ export default function MyHours() {
   const entries = useQuery({
     queryKey: ['time-entries', 'week', from],
     queryFn: () =>
-      unwrap(api.GET('/time-entries', { params: { query: { from, to, limit: 200 } } })),
+      unwrap(api.GET('/time-entries', { params: { query: { from, to, limit: 100 } } })),
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['time-entries'] });
 
@@ -139,7 +139,7 @@ export default function MyHours() {
       </div>
       {submit.error && <ErrorBox message={errorMessage(submit.error)} />}
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_1fr]">
         <Card title="Cargar horas">
           <form
             className="space-y-3"
@@ -226,7 +226,9 @@ export default function MyHours() {
                 return (
                   <div key={day}>
                     <div className="flex items-center justify-between bg-slate-50 px-4 py-1.5 text-xs font-medium text-slate-600">
-                      <span className="capitalize">{DAY.format(new Date(`${day}T12:00:00`))}</span>
+                      <span className="first-letter:uppercase">
+                        {DAY.format(new Date(`${day}T12:00:00`))}
+                      </span>
                       <span>{formatMinutes(sum)}</span>
                     </div>
                     <ul className="divide-y divide-slate-100">

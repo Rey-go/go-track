@@ -17,7 +17,10 @@ export function SignIn({ error }: { error: string | null }) {
         <h1 className="mt-6 text-3xl font-semibold text-white">
           go<span className="text-amber-500">-</span>track
         </h1>
-        <p className="mt-2 text-navy-200">Tickets, proyectos, horas, SLA y pagos de Go-SCM.</p>
+        <p className="mt-2 text-navy-200">
+          Tickets, proyectos, horas, SLA y pagos de{' '}
+          <span className="whitespace-nowrap">Go-SCM</span>.
+        </p>
 
         <div className="mt-8 space-y-4 rounded-2xl bg-white p-6 text-left shadow-xl">
           {error && <ErrorBox message={error} />}

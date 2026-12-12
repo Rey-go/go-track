@@ -78,7 +78,9 @@ export function usePermissions() {
     const order = ['own', 'project', 'client', 'global'];
     return order.indexOf(grant.scope) >= order.indexOf(minScope);
   };
-  return { ...query, can };
+  // Equipo de Go (no cliente externo): la API usa el mismo criterio para lo interno.
+  const staff = can('tickets:read-internal');
+  return { ...query, can, staff };
 }
 
 /** Diccionario id → nombre de las personas visibles (para mostrar responsables y autores). */

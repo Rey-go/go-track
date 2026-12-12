@@ -38,7 +38,7 @@ function Approve() {
     queryFn: () =>
       unwrap(
         api.GET('/time-entries', {
-          params: { query: { userId: onlyUser ?? 'all', status: 'submitted', limit: 200 } },
+          params: { query: { userId: onlyUser ?? 'all', status: 'submitted', limit: 100 } },
         }),
       ),
   });

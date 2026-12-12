@@ -14,9 +14,9 @@ const OPEN: Schema<'TicketStatus'>[] = ['new', 'assigned', 'in_progress', 'waiti
 export default function Dashboard() {
   const api = useApi();
   const me = useMe();
-  const { can } = usePermissions();
+  const { can, staff } = usePermissions();
   const { byId: projects } = useProjects();
-  const internal = can('tickets:work');
+  const internal = staff && can('tickets:work');
 
   const mine = useQuery({
     queryKey: ['tickets', 'dashboard', internal ? 'assignee' : 'requester'],
@@ -44,7 +44,7 @@ export default function Dashboard() {
   const week = useQuery({
     queryKey: ['time-entries', 'week', from],
     enabled: can('time:log'),
-    queryFn: () => unwrap(api.GET('/time-entries', { params: { query: { from, limit: 200 } } })),
+    queryFn: () => unwrap(api.GET('/time-entries', { params: { query: { from, limit: 100 } } })),
   });
   const weekMinutes = (week.data?.data ?? []).reduce((sum, e) => sum + e.minutes, 0);
   const drafts = (week.data?.data ?? []).filter((e) => e.status === 'draft').length;
@@ -101,7 +101,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card
           title={internal ? 'Mis tickets' : 'Tickets que abrí'}
           action={

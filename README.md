@@ -38,4 +38,6 @@ API construida y probada contra PostgreSQL real (pruebas de integración que val
 - **WhatsApp:** vinculación segura del número con código, avisos con plantilla aprobada y comandos por chat (mis tickets, ver, tomar, comentar, resolver y cargar horas) con los permisos de cada cuenta.
 - **Servidor MCP:** Claude y otros agentes consultan y operan go-track con los permisos de cada persona (tickets, horas, estado de proyectos, SLA en riesgo e informes). SDK TypeScript generado desde el contrato.
 
-Pendiente: la app web instalable.
+- **App web instalable (PWA):** login con Microsoft, inicio con lo urgente, tickets con SLA, conversación y carga de horas, proyectos con plan de trabajo, equipo y facturación, mis horas y aprobación, facturas y pagos, informes, notificaciones, perfil (canales, horario de silencio, push y WhatsApp) y administración de usuarios. Se instala en el teléfono con el ícono de Go-SCM y recibe push.
+
+Pendiente: el logo oficial de Go-SCM para el ícono, y probar con Entra, WhatsApp y Azure reales.

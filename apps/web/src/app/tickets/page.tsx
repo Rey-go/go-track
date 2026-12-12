@@ -48,10 +48,10 @@ function Tickets() {
   const api = useApi();
   const router = useRouter();
   const params = useSearchParams();
-  const { can } = usePermissions();
+  const { can, staff } = usePermissions();
   const { projects, byId: projectById } = useProjects();
   const { name } = usePeople();
-  const internal = can('tickets:work');
+  const internal = staff && can('tickets:work');
 
   const initialView: View = params.get('mine') ? 'mine' : params.get('riesgo') ? 'risk' : 'open';
   const [view, setView] = useState<View>(initialView);
@@ -123,7 +123,7 @@ function Tickets() {
       </div>
 
       <Card>
-        <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_14rem_10rem]">
+        <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_14rem_11rem]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input

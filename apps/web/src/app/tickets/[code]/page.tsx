@@ -45,7 +45,7 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
   const api = useApi();
   const qc = useQueryClient();
   const me = useMe();
-  const { can } = usePermissions();
+  const { can, staff } = usePermissions();
   const { byId: projects } = useProjects();
   const people = usePeople();
 
@@ -106,7 +106,7 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
   if (ticket.isLoading) return <Spinner />;
   if (ticket.error || !t) return <ErrorBox message={errorMessage(ticket.error)} />;
 
-  const internal = can('tickets:work');
+  const internal = staff && can('tickets:work');
   const project = projects.get(t.projectId);
   const assignable = (members.data?.data ?? []).filter((m) =>
     ['pm', 'consultant', 'support'].includes(m.role),
@@ -118,6 +118,39 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
           typeof NEXT_STATUS
         >
       )[t.status] ?? []);
+
+  const actionsCard = nextStatuses.length > 0 && (
+    <Card title="Acciones">
+      <div className="flex flex-col gap-2">
+        {internal && t.assigneeId !== me.data?.id && (
+          <Button
+            variant="accent"
+            loading={assign.isPending}
+            onClick={() => assign.mutate(me.data!.id)}
+          >
+            <UserPlus className="size-4" /> Tomar ticket
+          </Button>
+        )}
+        {nextStatuses.map((to) => (
+          <Button
+            key={to}
+            variant={to === 'resolved' ? 'primary' : 'secondary'}
+            loading={transition.isPending && transition.variables === to}
+            onClick={() => {
+              setError(null);
+              transition.mutate(to);
+            }}
+          >
+            {t.status === 'closed' || (t.status === 'resolved' && to === 'in_progress')
+              ? 'Reabrir'
+              : to === 'closed' && t.status === 'resolved' && !internal
+                ? 'Aceptar solución y cerrar'
+                : `Pasar a "${STATUS_LABEL[to]}"`}
+          </Button>
+        ))}
+      </div>
+    </Card>
+  );
 
   return (
     <>
@@ -157,8 +190,9 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
+          <div className="lg:hidden">{actionsCard}</div>
           <Card title="Descripción">
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
               {t.description}
@@ -169,37 +203,7 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
         </div>
 
         <div className="space-y-6">
-          {nextStatuses.length > 0 && (
-            <Card title="Acciones">
-              <div className="flex flex-col gap-2">
-                {internal && t.assigneeId !== me.data?.id && (
-                  <Button
-                    variant="accent"
-                    loading={assign.isPending}
-                    onClick={() => assign.mutate(me.data!.id)}
-                  >
-                    <UserPlus className="size-4" /> Tomar ticket
-                  </Button>
-                )}
-                {nextStatuses.map((to) => (
-                  <Button
-                    key={to}
-                    variant={to === 'resolved' ? 'primary' : 'secondary'}
-                    loading={transition.isPending && transition.variables === to}
-                    onClick={() => {
-                      setError(null);
-                      transition.mutate(to);
-                    }}
-                  >
-                    {t.status === 'closed' || (t.status === 'resolved' && to === 'in_progress')
-                      ? 'Reabrir'
-                      : `Pasar a "${STATUS_LABEL[to]}"`}
-                  </Button>
-                ))}
-              </div>
-            </Card>
-          )}
-
+          <div className="hidden lg:block">{actionsCard}</div>
           <Card title="Detalles">
             <dl className="space-y-3 text-sm">
               <div>

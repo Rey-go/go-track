@@ -265,23 +265,25 @@ function Overview({ projectId }: { projectId: string }) {
                           </p>
                         </div>
                         {can('projects:manage') ? (
-                          <Select
-                            value={t.status}
-                            onChange={(e) =>
-                              setStatus.mutate({
-                                taskId: t.id,
-                                status: e.target.value as Schema<'TaskStatus'>,
-                              })
-                            }
-                            className="h-8 w-36 text-xs"
-                            aria-label={`Estado de ${t.title}`}
-                          >
-                            {Object.entries(TASK_STATUS_LABEL).map(([k, label]) => (
-                              <option key={k} value={k}>
-                                {label}
-                              </option>
-                            ))}
-                          </Select>
+                          <div className="w-36 shrink-0">
+                            <Select
+                              value={t.status}
+                              onChange={(e) =>
+                                setStatus.mutate({
+                                  taskId: t.id,
+                                  status: e.target.value as Schema<'TaskStatus'>,
+                                })
+                              }
+                              className="h-8 text-xs"
+                              aria-label={`Estado de ${t.title}`}
+                            >
+                              {Object.entries(TASK_STATUS_LABEL).map(([k, label]) => (
+                                <option key={k} value={k}>
+                                  {label}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
                         ) : (
                           <TaskStatusBadge status={t.status} />
                         )}

@@ -30,7 +30,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader title="Mi perfil" subtitle="Tus datos y cómo quieres que go-track te avise." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           <NotificationSettings />
         </div>
@@ -103,48 +103,55 @@ function NotificationSettings() {
           Siempre verás todo en la campana de go-track. Aquí eliges qué más quieres recibir fuera de
           la app.
         </p>
-        <div className="-mx-4 overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-sm">
-            <thead>
-              <tr className="text-xs uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-2 text-left font-medium">Aviso</th>
-                {channels.map((c) => (
-                  <th key={c.key} className="px-2 py-2 text-center font-medium">
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {CATEGORIES.map((cat) => (
-                <tr key={cat.key} className="border-t border-slate-100">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-slate-800">{cat.label}</p>
-                    <p className="text-xs text-slate-500">{cat.hint}</p>
-                  </td>
+        {channels.length === 0 ? (
+          <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+            Por ahora los avisos llegan solo a la campana: push, correo, Teams y WhatsApp aún no
+            están configurados en esta instalación.
+          </p>
+        ) : (
+          <div className="-mx-4 overflow-x-auto">
+            <table className="w-full min-w-[28rem] text-sm">
+              <thead>
+                <tr className="text-xs uppercase tracking-wide text-slate-500">
+                  <th className="px-4 py-2 text-left font-medium">Aviso</th>
                   {channels.map((c) => (
-                    <td key={c.key} className="px-2 py-3 text-center">
-                      <input
-                        type="checkbox"
-                        className="size-5 accent-navy-900"
-                        aria-label={`${cat.label} por ${c.label}`}
-                        checked={s.channels[cat.key][c.key]}
-                        onChange={(e) =>
-                          save.mutate({
-                            channels: {
-                              [cat.key]: { ...s.channels[cat.key], [c.key]: e.target.checked },
-                            },
-                          })
-                        }
-                      />
-                    </td>
+                    <th key={c.key} className="px-2 py-2 text-center font-medium">
+                      {c.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {channels.length < CHANNELS.length && (
+              </thead>
+              <tbody>
+                {CATEGORIES.map((cat) => (
+                  <tr key={cat.key} className="border-t border-slate-100">
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-800">{cat.label}</p>
+                      <p className="text-xs text-slate-500">{cat.hint}</p>
+                    </td>
+                    {channels.map((c) => (
+                      <td key={c.key} className="px-2 py-3 text-center">
+                        <input
+                          type="checkbox"
+                          className="size-5 accent-navy-900"
+                          aria-label={`${cat.label} por ${c.label}`}
+                          checked={s.channels[cat.key][c.key]}
+                          onChange={(e) =>
+                            save.mutate({
+                              channels: {
+                                [cat.key]: { ...s.channels[cat.key], [c.key]: e.target.checked },
+                              },
+                            })
+                          }
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {channels.length > 0 && channels.length < CHANNELS.length && (
           <p className="mt-3 text-xs text-slate-500">
             Canales aún no configurados en esta instalación:{' '}
             {CHANNELS.filter((c) => !s.availableChannels.includes(c.key))
@@ -407,7 +414,7 @@ function WhatsApp() {
             </a>
           )}
           <p className="text-xs text-slate-500">
-            El código vence {formatDateTime(code.expiresAt)}. Esta página se actualiza sola al
+            El código vence el {formatDateTime(code.expiresAt)} · esta página se actualiza sola al
             vincular.
           </p>
         </div>

@@ -17,6 +17,7 @@ pnpm build
 pnpm db:migrate             # usa DATABASE_URL del .env
 pnpm --filter @go-track/api dev          # API
 pnpm --filter @go-track/api dev:worker   # worker: notificaciones y SLA (otra terminal)
+pnpm --filter @go-track/web dev          # app web en http://localhost:3001 (otra terminal)
 ```
 
 La API queda en `http://localhost:3000/api/v1`. Prueba rápida:
@@ -24,6 +25,27 @@ La API queda en `http://localhost:3000/api/v1`. Prueba rápida:
 ```bash
 curl http://localhost:3000/api/v1/health
 ```
+
+### Probar sin Microsoft Entra ID (modo desarrollo)
+
+Para trabajar en local sin registrar las apps en Entra, hay un "Entra local" que firma tokens que
+la API acepta igual que los reales, y un script que carga datos de demostración usando solo la API:
+
+1. En `.env` agrega `ENTRA_JWKS_URI=http://localhost:3999/jwks.json` y
+   `BOOTSTRAP_SUPER_ADMIN_EMAILS=admin@go-scm.com` (deja `ENTRA_TENANT_ID` y `ENTRA_API_AUDIENCE`
+   como en `.env.example`).
+2. En otra terminal: `node --env-file=.env apps/api/scripts/dev-auth.mjs` (escucha solo en
+   `127.0.0.1:3999`).
+3. Con la API corriendo sobre una base vacía: `node apps/api/scripts/seed-demo.mjs`. Crea dos
+   clientes, dos proyectos, un equipo con todos los roles, tickets, horas, hitos y facturas.
+4. Arranca la web en modo desarrollo:
+   `NEXT_PUBLIC_AUTH_MODE=dev pnpm --filter @go-track/web dev`. La pantalla de inicio pide un token:
+   pégale el de `curl "http://localhost:3999/token?email=ana.perez@go-scm.com"` (o el de cualquier
+   persona de la demo: `admin`, `rodrigo.diaz`, `carla.rojas`, `luis.soto`, `marta.vega`,
+   `jorge.mella`, todos `@go-scm.com`) para ver la app con los permisos de ese rol.
+
+El modo desarrollo nunca se activa en una compilación de producción, y la API de producción no
+tiene `ENTRA_JWKS_URI`: solo confía en las llaves de Microsoft.
 
 ## Comandos
 
@@ -41,7 +63,10 @@ curl http://localhost:3000/api/v1/health
 ## Estructura
 
 ```
-apps/api              API REST (NestJS + Fastify)
+apps/api              API REST (NestJS + Fastify) y worker
+apps/web              App web instalable (Next.js, PWA)
+apps/mcp              Servidor MCP para Claude y otros agentes
+packages/sdk          Cliente TypeScript tipado de la API
 packages/contracts    openapi.yaml: el contrato de la API y sus tipos generados
 packages/auth         Permisos, roles y reglas de acceso
 packages/db           Esquema, migraciones y conexión a PostgreSQL
@@ -94,13 +119,16 @@ Lo hace un administrador de Microsoft 365 de Go, una sola vez por entorno.
    - **Application ID URI** y **Application (client) ID** → `ENTRA_API_AUDIENCE`
      (puedes poner ambos separados por coma)
 
-### 2. Web (se usará en la etapa de la interfaz)
+### 2. Web
 
 1. Nueva app registration: `go-track Web`, single tenant.
 2. Plataforma **Single-page application** con redirect URI `http://localhost:3001/auth/callback`
    (y la URL de producción cuando exista).
 3. En **API permissions**, agrega `go-track API → access_as_user` y concede el consentimiento
    del administrador.
+4. Copia el **Application (client) ID** y el **Directory (tenant) ID** en
+   `NEXT_PUBLIC_ENTRA_CLIENT_ID` y `NEXT_PUBLIC_ENTRA_TENANT_ID` (en `.env` para desarrollo, o como
+   `--build-arg` al construir la imagen: Next.js los fija al compilar).
 
 ### 3. Primer acceso
 
@@ -113,6 +141,25 @@ variable vacía.
 En **Enterprise applications → go-track Web → Properties**, activa **Assignment required** y asigna
 solo a los grupos que pueden usar go-track. Así Microsoft ni siquiera entrega el token a quien no
 esté asignado: es una tercera capa además del dominio y de la habilitación en go-track.
+
+## App web (PWA)
+
+`apps/web` es una app Next.js que solo habla con la API (`/api/v1`, mismo origen). No tiene lógica
+de permisos propia: muestra u oculta botones según `GET /me/permissions`, pero quien decide es la
+API.
+
+- **Instalable:** en Android/Chrome/Edge aparece "Instalar app"; en iPhone, **Compartir → Agregar a
+  inicio**. El ícono está en `apps/web/public/icons/` (SVG fuente; los PNG se regeneran con
+  `pnpm --filter @go-track/web icons`). Cuando tengamos el logo oficial de Go-SCM se reemplazan los
+  SVG y se vuelve a correr ese comando.
+- **Push:** el service worker (`public/sw.js`) muestra las notificaciones y abre el enlace al
+  tocarlas. Cada persona lo activa en **Mi perfil → Notificaciones push**. En iPhone solo funciona
+  con la app instalada (iOS 16.4 o superior).
+- **Sin conexión:** si no hay red, se muestra `offline.html`; los datos de la API nunca quedan en
+  caché.
+- **Producción:** `apps/web/Dockerfile` genera una imagen standalone. `API_URL` indica dónde está
+  la API para reenviar `/api/v1`; también se puede enrutar `/api/v1` directo a la API desde el
+  balanceador.
 
 ## Notificaciones
 

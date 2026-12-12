@@ -104,8 +104,8 @@ flowchart LR
 | Base de datos   | **PostgreSQL 16**                                                                                | Relacional, robusta, con Row Level Security como segunda capa de seguridad            |
 | ORM             | **Drizzle**                                                                                      | Migraciones versionadas y consultas tipadas                                           |
 | Colas           | **PostgreSQL** (outbox con `SKIP LOCKED`); Redis + BullMQ solo si el volumen lo exige            | Trabajos en segundo plano y reintentos sin otra pieza que operar                      |
-| Frontend        | **Next.js** (App Router) + **Tailwind** + **shadcn/ui**                                          | UI moderna, rápida y accesible                                                        |
-| PWA             | Web App Manifest + Service Worker (**Serwist**)                                                  | Instalable, push y caché sin conexión                                                 |
+| Frontend        | **Next.js** (App Router) + **Tailwind** + **TanStack Query**, componentes propios                | UI moderna, rápida y accesible; el cliente de la API es el SDK generado del contrato  |
+| PWA             | Web App Manifest + Service Worker propio (`public/sw.js`)                                        | Instalable, push y página sin conexión, sin dependencias extra                        |
 | Autenticación   | **Microsoft Entra ID** (OIDC + PKCE) con **MSAL**                                                | Login con la cuenta de Go                                                             |
 | MCP             | **@modelcontextprotocol/sdk**                                                                    | SDK oficial de MCP                                                                    |
 | WhatsApp        | **WhatsApp Business Cloud API** (Meta, oficial)                                                  | Canal oficial y estable, con plantillas aprobadas                                     |
@@ -445,8 +445,8 @@ Ejemplos de uso: "¿qué tickets de mi cliente vencen hoy?", "carga 3 horas al G
 ## 11. App instalable (PWA) con icono de Go-SCM
 
 - **Web App Manifest** con nombre "go-track", colores de marca Go-SCM (azul marino y ámbar), `display: standalone` y accesos directos ("Nuevo ticket", "Mis tickets", "Cargar horas").
-- **Iconos:** 192 y 512 px, versión _maskable_ para Android, `apple-touch-icon` para iPhone y favicon. Se generan a partir del logo oficial de Go-SCM, que hay que conseguir en vector (SVG o AI).
-- **Service worker:** caché de la interfaz, notificaciones push y cola de acciones sin conexión (por ejemplo, horas cargadas sin señal que se envían al reconectar).
+- **Iconos:** 192 y 512 px, versión _maskable_ para Android, `apple-touch-icon` para iPhone, favicon e insignia monocroma para la barra de notificaciones. Se generan desde SVG (`apps/web/public/icons`, `pnpm --filter @go-track/web icons`). Hoy usan una marca provisional (la "G" con la barra ámbar del track); se reemplaza por el logo oficial de Go-SCM en vector cuando lo tengamos.
+- **Service worker:** notificaciones push (las críticas quedan fijas hasta tocarlas), abre el enlace de cada aviso y muestra una página sin conexión. Los datos de la API no se guardan en caché. Más adelante: cola de acciones sin conexión (por ejemplo, horas cargadas sin señal que se envían al reconectar).
 - **Instalación guiada:** botón "Instalar go-track" en Android y escritorio, e instrucciones paso a paso en iPhone ("Compartir → Agregar a inicio").
 - **Distribución en tiendas (opcional, más adelante):** empaquetar la misma PWA con Capacitor o como TWA para publicarla en Google Play y App Store.
 
