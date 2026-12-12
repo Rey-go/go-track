@@ -1,5 +1,19 @@
-# Servicios locales para desarrollo: PostgreSQL y Redis.
-# Uso: docker compose up -d
+# go-track con Docker Compose.
+#
+#   docker compose up -d                 → solo PostgreSQL y Redis, para desarrollar.
+#   docker compose --profile app up -d   → el sistema completo: API, worker, web y MCP.
+#
+# El sistema completo lee la configuración de .env (copia .env.example). Las variables
+# NEXT_PUBLIC_* se incorporan a la web al construir la imagen: si cambian, reconstruye con
+# `docker compose --profile app build web`. Ver docs/DESARROLLO.md, sección "Docker Compose".
+x-api-env: &api-env
+  env_file:
+    - path: .env
+      required: false
+  environment: &api-environment
+    DATABASE_URL: postgres://gotrack:gotrack@postgres:5432/gotrack
+    APP_URL: ${APP_URL:-http://localhost:3001}
+
 services:
   postgres:
     image: postgres:16
@@ -8,7 +22,7 @@ services:
       POSTGRES_PASSWORD: gotrack
       POSTGRES_DB: gotrack
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/local/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
@@ -21,6 +35,87 @@ services:
     image: redis:7
     ports:
       - '6379:6379'
+
+  api:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: go-track-api
+    <<: *api-env
+    environment:
+      <<: *api-environment
+      PORT: '3000'
+      MIGRATE_ON_START: 'true'
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 20s
+      retries: 6
+    restart: unless-stopped
+
+  worker:
+    profiles: [app]
+    image: go-track-api
+    command: ['node', 'dist/worker.js']
+    <<: *api-env
+    environment:
+      <<: *api-environment
+      MIGRATE_ON_START: 'false'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_ENTRA_CLIENT_ID: ${NEXT_PUBLIC_ENTRA_CLIENT_ID:-}
+        NEXT_PUBLIC_ENTRA_TENANT_ID: ${NEXT_PUBLIC_ENTRA_TENANT_ID:-}
+        NEXT_PUBLIC_API_SCOPE: ${NEXT_PUBLIC_API_SCOPE:-api://go-track/access_as_user}
+        API_URL: http://api:3000
+    image: go-track-web
+    ports:
+      - '3001:3001'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mcp:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    image: go-track-mcp
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: '3002'
+      API_URL: http://api:3000/api/v1
+      APP_URL: ${APP_URL:-http://localhost:3001}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:3002/mcp}
+    ports:
+      - '3002:3002'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres-data:

@@ -79,6 +79,29 @@ contra `gotrack_e2e` (o `E2E_DATABASE_URL`) y la web en modo desarrollo. Si la b
 carga los datos de demostración. Los datos que crean las pruebas llevan un sufijo único, así que
 se pueden repetir sin limpiar la base. Si fallan, las capturas quedan en `apps/web/test-results`.
 
+## Docker Compose (sistema completo)
+
+Para levantar todo sin instalar Node, por ejemplo en un servidor de pruebas:
+
+```bash
+cp .env.example .env    # completa Entra ID, VAPID, Graph, WhatsApp…
+docker compose --profile app up -d --build
+```
+
+| Servicio   | Puerto | Qué es                                                        |
+| ---------- | ------ | ------------------------------------------------------------- |
+| `postgres` | 5432   | Base de datos (`POSTGRES_PORT` cambia el puerto en el equipo) |
+| `api`      | 3000   | API; aplica las migraciones al partir                         |
+| `worker`   | —      | Notificaciones y SLA (misma imagen que la API)                |
+| `web`      | 3001   | App web; llega a la API por la red interna (`/api/v1`)        |
+| `mcp`      | 3002   | Servidor MCP                                                  |
+
+- `DATABASE_URL` y las URL internas las fija `docker-compose.yml`; el resto sale de `.env`.
+- Las variables `NEXT_PUBLIC_*` quedan dentro de la imagen web: si cambian, ejecuta
+  `docker compose --profile app build web`.
+- `docker compose up -d` sin `--profile app` levanta solo PostgreSQL y Redis, para desarrollar.
+- La web de producción no tiene el modo desarrollo: el login es siempre con Microsoft.
+
 ## Estructura
 
 ```

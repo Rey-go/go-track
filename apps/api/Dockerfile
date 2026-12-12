@@ -4,6 +4,7 @@
 FROM node:22-slim AS build
 WORKDIR /repo
 RUN corepack enable
+ENV TURBO_TELEMETRY_DISABLED=1
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm turbo run build --filter=@go-track/api
