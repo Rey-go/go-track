@@ -42,7 +42,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestFastifyA
   return app;
 }
 
-function nestLogLevels(level: AppModuleOptions['config']['LOG_LEVEL']): false | LogLevel[] {
+export function nestLogLevels(level: AppModuleOptions['config']['LOG_LEVEL']): false | LogLevel[] {
   switch (level) {
     case 'silent':
       return false;

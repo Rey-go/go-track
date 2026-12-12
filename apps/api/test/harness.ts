@@ -9,6 +9,7 @@ import { createApp } from '../src/app.js';
 import { EntraTokenVerifier } from '../src/auth/token-verifier.js';
 import { ContractValidator } from '../src/common/contract.js';
 import { loadConfig, type AppConfig } from '../src/config/config.js';
+import type { ChannelAdapter } from '../src/notifications/channels/channel.js';
 
 export const TENANT_ID = '11111111-1111-4111-8111-111111111111';
 export const AUDIENCE = 'api://go-track-test';
@@ -38,7 +39,10 @@ export class Harness {
   private otherKey!: Awaited<ReturnType<typeof generateKeyPair>>['privateKey'];
   private jwk!: JWK;
 
-  async start(overrides: Partial<Record<string, string>> = {}): Promise<this> {
+  async start(
+    overrides: Partial<Record<string, string>> = {},
+    options: { channels?: ChannelAdapter[] } = {},
+  ): Promise<this> {
     await resetDatabase();
 
     const { privateKey, publicKey } = await generateKeyPair('RS256');
@@ -59,7 +63,7 @@ export class Harness {
     });
 
     const verifier = new EntraTokenVerifier(config, createLocalJWKSet({ keys: [this.jwk] }));
-    this.app = await createApp({ config, tokenVerifier: verifier });
+    this.app = await createApp({ config, tokenVerifier: verifier, channels: options.channels });
     await this.app.init();
     await this.app.getHttpAdapter().getInstance().ready();
     return this;

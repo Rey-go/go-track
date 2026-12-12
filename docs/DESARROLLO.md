@@ -4,7 +4,7 @@
 
 - **Node.js 22** (ver `.nvmrc`)
 - **pnpm 10**: `corepack enable`
-- **Docker** para PostgreSQL y Redis en local
+- **Docker** para PostgreSQL en local
 
 ## Puesta en marcha
 
@@ -12,10 +12,11 @@
 corepack enable
 pnpm install
 cp .env.example .env        # y completa los valores
-docker compose up -d        # PostgreSQL (gotrack y gotrack_test) y Redis
+docker compose up -d        # PostgreSQL (gotrack y gotrack_test)
 pnpm build
 pnpm db:migrate             # usa DATABASE_URL del .env
-pnpm --filter @go-track/api dev
+pnpm --filter @go-track/api dev          # API
+pnpm --filter @go-track/api dev:worker   # worker: notificaciones y SLA (otra terminal)
 ```
 
 La API queda en `http://localhost:3000/api/v1`. Prueba rápida:
@@ -112,3 +113,43 @@ variable vacía.
 En **Enterprise applications → go-track Web → Properties**, activa **Assignment required** y asigna
 solo a los grupos que pueden usar go-track. Así Microsoft ni siquiera entrega el token a quien no
 esté asignado: es una tercera capa además del dominio y de la habilitación en go-track.
+
+## Notificaciones
+
+El **worker** (`apps/api/src/worker.ts`) procesa el outbox cada 2 segundos, envía por los canales
+externos con reintentos y revisa los SLA cada minuto. Usa la misma imagen que la API con otro
+comando (`node dist/worker.js`). Se pueden correr varias réplicas.
+
+Cada canal se activa solo cuando tiene configuración; sin ella, la notificación queda en la app.
+
+### Push en el teléfono (Web Push)
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Copia las llaves a `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`. La llave pública la entrega la API
+en `GET /me/push-subscriptions` para que la app suscriba el navegador. Las llaves no se cambian
+después: si cambian, todos los dispositivos deben suscribirse de nuevo.
+
+### Correo y Teams (Microsoft Graph)
+
+1. Nueva app registration: `go-track Notificaciones`, single tenant.
+2. **Certificates & secrets → New client secret** → `GRAPH_CLIENT_SECRET`; el client id →
+   `GRAPH_CLIENT_ID`.
+3. **API permissions → Microsoft Graph → Application permissions**:
+   - `Mail.Send` para el correo.
+   - `TeamsActivity.Send` para los avisos de Teams.
+   - Concede el consentimiento del administrador.
+4. Crea un buzón compartido, por ejemplo `go-track@go-scm.com` → `MAIL_SENDER`. Para que la app
+   solo pueda enviar desde ese buzón, limita `Mail.Send` con una
+   [Application Access Policy](https://learn.microsoft.com/graph/auth-limit-mailbox-access) de
+   Exchange Online.
+5. **Teams:** los avisos llegan al feed de actividad y requieren publicar la app de go-track en
+   el catálogo de Teams de Go e instalarla para los usuarios (por política de configuración de
+   apps). Luego `TEAMS_NOTIFICATIONS=true`.
+
+### WhatsApp
+
+Requiere un número de WhatsApp Business de Go en Meta y la plantilla `go_track_aviso` aprobada,
+con dos parámetros en el cuerpo: título y detalle. Cada persona vincula su número desde la app.

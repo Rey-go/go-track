@@ -15,6 +15,13 @@ import {
 } from './finance/finance.controller.js';
 import { FinanceService } from './finance/finance.service.js';
 import { ReportsService } from './finance/reports.service.js';
+import { CHANNEL_ADAPTERS, type ChannelAdapter } from './notifications/channels/channel.js';
+import { defaultChannels } from './notifications/channels/index.js';
+import { DeliveryDispatcher } from './notifications/dispatcher.service.js';
+import { NotificationEngine } from './notifications/engine.service.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
+import { SlaWatcher } from './notifications/sla-watcher.service.js';
 import { IdempotencyService } from './common/idempotency.service.js';
 import { OutboxService } from './common/outbox.service.js';
 import { ProjectsController } from './projects/projects.controller.js';
@@ -30,7 +37,8 @@ import { ContractValidator } from './common/contract.js';
 import { ContractInterceptor } from './common/contract.interceptor.js';
 import { ProblemFilter } from './common/problem.filter.js';
 import { APP_CONFIG, type AppConfig } from './config/config.js';
-import { DatabaseModule } from './database/database.module.js';
+import { DB, DatabaseModule } from './database/database.module.js';
+import type { Database } from '@go-track/db';
 import { HealthController } from './health/health.controller.js';
 import { RolesController } from './roles/roles.controller.js';
 import { MeController } from './users/me.controller.js';
@@ -41,6 +49,8 @@ export interface AppModuleOptions {
   config: AppConfig;
   /** Permite reemplazar la verificación de tokens (pruebas). */
   tokenVerifier?: TokenVerifier;
+  /** Permite reemplazar los canales de notificación (pruebas). */
+  channels?: ChannelAdapter[];
 }
 
 @Module({})
@@ -68,6 +78,7 @@ export class AppModule {
         MilestonesController,
         InvoicesController,
         ReportsController,
+        NotificationsController,
       ],
       providers: [
         configProvider,
@@ -88,6 +99,15 @@ export class AppModule {
         TimeService,
         FinanceService,
         ReportsService,
+        NotificationsService,
+        NotificationEngine,
+        DeliveryDispatcher,
+        SlaWatcher,
+        {
+          provide: CHANNEL_ADAPTERS,
+          useFactory: (db: Database) => options.channels ?? defaultChannels(options.config, db),
+          inject: [DB],
+        },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ContractInterceptor },
         { provide: APP_FILTER, useClass: ProblemFilter },

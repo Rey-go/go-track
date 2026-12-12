@@ -664,3 +664,118 @@ export type UserCostRow = typeof userCosts.$inferSelect;
 export type InvoiceRow = typeof invoices.$inferSelect;
 export type MilestoneRow = typeof billingMilestones.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
+
+// =============================================================================
+// Notificaciones
+// =============================================================================
+
+export const notificationCategory = pgEnum('notification_category', [
+  'tickets',
+  'mentions',
+  'sla',
+  'time',
+  'billing',
+]);
+export const notificationPriority = pgEnum('notification_priority', ['normal', 'high', 'critical']);
+export const notificationChannel = pgEnum('notification_channel', [
+  'push',
+  'email',
+  'teams',
+  'whatsapp',
+]);
+export const deliveryStatus = pgEnum('delivery_status', ['pending', 'sent', 'failed', 'skipped']);
+
+/** Notificación en la app (siempre se crea). Los demás canales salen de aquí. */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Evento de origen, por ejemplo ticket.assigned. */
+    type: text().notNull(),
+    category: notificationCategory().notNull(),
+    priority: notificationPriority().notNull().default('normal'),
+    title: text().notNull(),
+    body: text().notNull(),
+    link: text(),
+    entityType: text(),
+    entityId: text(),
+    /** Evento del outbox que la originó (evita duplicados si se reprocesa). */
+    eventId: uuid(),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('notifications_user_idx').on(t.userId, t.id),
+    index('notifications_unread_idx')
+      .on(t.userId)
+      .where(sql`${t.readAt} is null`),
+    uniqueIndex('notifications_event_user_idx').on(t.eventId, t.userId),
+  ],
+);
+
+export type ChannelSet = { push: boolean; email: boolean; teams: boolean; whatsapp: boolean };
+
+export const notificationSettings = pgTable('notification_settings', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  timezone: text().notNull().default('America/Santiago'),
+  quietStart: text(),
+  quietEnd: text(),
+  /** Canales por categoría; lo que falta toma el valor por defecto. */
+  channels: jsonb().$type<Partial<Record<string, ChannelSet>>>().notNull().default({}),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text().notNull(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    userAgent: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('push_subscriptions_endpoint_idx').on(t.endpoint),
+    index('push_subscriptions_user_idx').on(t.userId),
+  ],
+);
+
+/** Envío de una notificación por un canal externo, con reintentos. */
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    id: uuid().primaryKey(),
+    notificationId: uuid()
+      .notNull()
+      .references(() => notifications.id, { onDelete: 'cascade' }),
+    channel: notificationChannel().notNull(),
+    status: deliveryStatus().notNull().default('pending'),
+    attempts: integer().notNull().default(0),
+    /** No antes de esta hora (reintentos u horario de silencio). */
+    notBefore: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastError: text(),
+    sentAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('notification_deliveries_pending_idx')
+      .on(t.notBefore)
+      .where(sql`${t.status} = 'pending'`),
+    index('notification_deliveries_notification_idx').on(t.notificationId),
+  ],
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;
+export type NotificationSettingsRow = typeof notificationSettings.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type DeliveryRow = typeof notificationDeliveries.$inferSelect;

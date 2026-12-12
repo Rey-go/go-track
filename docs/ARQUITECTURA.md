@@ -103,7 +103,7 @@ flowchart LR
 | API             | **NestJS** sobre Fastify                                                                         | Módulos, inyección de dependencias, guards para permisos y buen rendimiento           |
 | Base de datos   | **PostgreSQL 16**                                                                                | Relacional, robusta, con Row Level Security como segunda capa de seguridad            |
 | ORM             | **Drizzle**                                                                                      | Migraciones versionadas y consultas tipadas                                           |
-| Colas           | **Redis + BullMQ**                                                                               | Trabajos en segundo plano, reintentos y tareas programadas (SLA, recordatorios)       |
+| Colas           | **PostgreSQL** (outbox con `SKIP LOCKED`); Redis + BullMQ solo si el volumen lo exige            | Trabajos en segundo plano y reintentos sin otra pieza que operar                      |
 | Frontend        | **Next.js** (App Router) + **Tailwind** + **shadcn/ui**                                          | UI moderna, rápida y accesible                                                        |
 | PWA             | Web App Manifest + Service Worker (**Serwist**)                                                  | Instalable, push y caché sin conexión                                                 |
 | Autenticación   | **Microsoft Entra ID** (OIDC + PKCE) con **MSAL**                                                | Login con la cuenta de Go                                                             |
@@ -353,8 +353,8 @@ Además:
 ```mermaid
 flowchart LR
     EV[Evento de dominio<br/>ticket.assigned] --> OUT[(Outbox en<br/>PostgreSQL)]
-    OUT --> Q[Cola BullMQ]
-    Q --> RULES[Reglas: ¿a quién<br/>le interesa?]
+    OUT --> W[Worker<br/>SKIP LOCKED]
+    W --> RULES[Reglas: ¿a quién<br/>le interesa?]
     RULES --> PREF[Preferencias<br/>del usuario]
     PREF --> CH{Canales}
     CH --> INAPP[En la app]
@@ -365,8 +365,10 @@ flowchart LR
 ```
 
 - **Patrón outbox:** el evento se guarda en la misma transacción que el cambio, así ninguna notificación se pierde ni se envía por un cambio que no se guardó.
+- **La cola es PostgreSQL:** el worker toma eventos y envíos con `FOR UPDATE SKIP LOCKED`, así varias réplicas trabajan en paralelo sin repetir. No hace falta Redis para esto; se agregará si el volumen lo exige (ver decisión en la sección 16).
+- **Nadie recibe lo que no puede ver:** antes de avisar, se verifica que cada destinatario tenga el permiso y el alcance sobre el recurso (por ejemplo, un comentario interno nunca le llega al cliente, aunque lo mencionen).
 - Cada usuario elige **qué eventos recibe y por qué canal**, con horario de silencio. Las alertas críticas (P1 o SLA vencido) pueden saltarse el silencio.
-- **Agrupación:** varios cambios seguidos sobre el mismo ticket se envían como un solo mensaje.
+- **Agrupación** (pendiente): varios cambios seguidos sobre el mismo ticket se enviarán como un solo mensaje.
 - **Reintentos** con espera creciente y registro de entrega por canal.
 
 ### 8.2 Canales
@@ -509,9 +511,8 @@ Monorepo con **pnpm workspaces + Turborepo**:
 ```
 go-track/
 ├── apps/
-│   ├── api/            # NestJS: API REST v1
+│   ├── api/            # NestJS: API REST v1 y worker (src/worker.ts)
 │   ├── web/            # Next.js: web + PWA
-│   ├── worker/         # BullMQ: notificaciones, SLA, recordatorios
 │   └── mcp/            # Servidor MCP
 ├── packages/
 │   ├── contracts/      # openapi.yaml: fuente de verdad de la API
@@ -567,3 +568,4 @@ go-track/
 | 6   | Catálogo inicial de tipos de ticket, módulos y prioridades | Según los servicios de Go (SAP IBP, AMS, etc.)   | Delivery    |
 | 7   | Migración de datos desde ALM                               | Importar histórico o empezar desde cero          | Go          |
 | 8   | Mapeo de grupos de Entra ID a roles                        | Automático, manual o mixto                       | Go          |
+| 9   | Agregar Redis para colas y tiempo real                     | Solo si PostgreSQL no da abasto                  | Desarrollo  |

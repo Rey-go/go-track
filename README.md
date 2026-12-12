@@ -34,4 +34,6 @@ API construida y probada contra PostgreSQL real (pruebas de integración que val
 - **Etapa 3 — Proyectos y horas:** fases, tareas, entregables con aprobación, registro de horas con envío y aprobación, resumen del proyecto.
 - **Etapa 4 — Pagos:** tarifas por proyecto y persona, costo por hora, hitos de facturación, facturas, pagos parciales, rentabilidad por proyecto, informe de horas y cartera por cliente.
 
-Pendiente: notificaciones (in-app, push, correo, Teams y WhatsApp), servidor MCP y la app web instalable.
+- **Notificaciones:** centro de notificaciones en la app, preferencias por categoría y canal, horario de silencio, push en el teléfono (Web Push), correo y Teams (Microsoft Graph), alertas de SLA al 75 %, 90 % y vencido, y un worker con reintentos.
+
+Pendiente: WhatsApp, servidor MCP y la app web instalable.

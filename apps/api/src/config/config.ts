@@ -43,6 +43,39 @@ const schema = z.object({
 
   /** Orígenes permitidos para CORS. Vacío: solo mismo origen. */
   CORS_ORIGINS: list,
+
+  /** URL pública de la app, para los enlaces de las notificaciones. */
+  APP_URL: z.string().url().default('http://localhost:3001'),
+
+  /** Web Push (VAPID). Sin llaves, el canal push queda desactivado. */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:soporte@go-scm.com'),
+
+  /**
+   * Microsoft Graph con permisos de aplicación (correo y Teams). Usa el mismo tenant de Entra.
+   * Sin credenciales, correo y Teams quedan desactivados.
+   */
+  GRAPH_CLIENT_ID: z.string().optional(),
+  GRAPH_CLIENT_SECRET: z.string().optional(),
+  /** Buzón desde el que sale el correo, por ejemplo go-track@go-scm.com */
+  MAIL_SENDER: z.string().email().optional(),
+  /** Avisos en el feed de actividad de Teams: requiere la app de go-track instalada en Teams. */
+  TEAMS_NOTIFICATIONS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+
+  /** WhatsApp Business Cloud API. Sin token, el canal queda desactivado. */
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  /** Plantilla aprobada por Meta para los avisos, con 2 parámetros: título y detalle. */
+  WHATSAPP_TEMPLATE: z.string().default('go_track_aviso'),
+  WHATSAPP_TEMPLATE_LANG: z.string().default('es'),
+  /** Token que Meta envía al verificar el webhook. */
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  /** Secreto de la app de Meta, para validar la firma de cada webhook. */
+  WHATSAPP_APP_SECRET: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof schema>;

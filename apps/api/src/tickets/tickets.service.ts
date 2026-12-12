@@ -692,7 +692,7 @@ export class TicketsService {
       .where(inArray(slaClocks.ticketId, ticketIds));
     for (const row of rows) {
       const byMetric = map.get(row.ticketId) ?? new Map<Metric, ClockState>();
-      byMetric.set(row.metric, fromRow(row));
+      byMetric.set(row.metric, clockFromRow(row));
       map.set(row.ticketId, byMetric);
     }
     return map;
@@ -770,11 +770,14 @@ function code(row: Pick<TicketRow, 'number'>): string {
   return `GT-${row.number}`;
 }
 
+/** Código visible del ticket, por ejemplo GT-1042. */
+export const ticketCode = code;
+
 function resourceOf(row: TicketRow) {
   return { projectId: row.projectId, clientId: row.clientId, ownerId: row.requesterId };
 }
 
-function fromRow(row: SlaClockRow): ClockState {
+export function clockFromRow(row: SlaClockRow): ClockState {
   return {
     targetMinutes: row.targetMinutes,
     businessHoursOnly: row.businessHoursOnly,
