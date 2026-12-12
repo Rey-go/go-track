@@ -70,7 +70,7 @@ cliente, contrato, SLA, proyecto, equipo y plan; y cada rol ve solo su parte del
 
 ```bash
 createdb gotrack_e2e   # una sola vez
-pnpm --filter @go-track/api build
+pnpm turbo run build --filter=@go-track/api --filter=@go-track/sdk
 pnpm e2e
 ```
 

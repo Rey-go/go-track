@@ -73,3 +73,60 @@ jobs:
 
       - name: Pruebas
         run: pnpm test
+
+  e2e:
+    name: Pruebas de la web (e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gotrack
+          POSTGRES_PASSWORD: gotrack
+          POSTGRES_DB: gotrack_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gotrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      E2E_DATABASE_URL: postgres://gotrack:gotrack@localhost:5432/gotrack_e2e
+      TURBO_TELEMETRY_DISABLED: 1
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar la API y el SDK
+        run: pnpm turbo run build --filter=@go-track/api --filter=@go-track/sdk
+
+      - name: Instalar Chromium
+        run: pnpm --filter @go-track/web exec playwright install --with-deps chromium
+
+      - name: Pruebas de punta a punta
+        run: pnpm e2e
+
+      - name: Guardar el informe si fallan
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-informe
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
