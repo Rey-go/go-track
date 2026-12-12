@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   Bell,
+  Building2,
   Clock,
   FolderKanban,
   Home,
@@ -14,6 +15,7 @@ import {
   Ticket,
   UserCircle,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -39,7 +41,9 @@ const NAV: NavItem[] = [
   { href: '/horas', label: 'Mis horas', icon: Clock, permission: 'time:log' },
   { href: '/horas/aprobar', label: 'Aprobar horas', icon: ShieldCheck, permission: 'time:approve' },
   { href: '/facturas', label: 'Facturación', icon: Receipt, permission: 'billing:read' },
-  { href: '/informes', label: 'Informes', icon: BarChart3, permission: 'time:read-summary' },
+  { href: '/informes', label: 'Informes', icon: BarChart3, permission: 'time:read-team' },
+  { href: '/admin/clientes', label: 'Clientes', icon: Building2, permission: 'clients:manage' },
+  { href: '/admin/costos', label: 'Costos', icon: Wallet, permission: 'billing:manage' },
   { href: '/admin/usuarios', label: 'Usuarios', icon: Users, permission: 'users:manage' },
 ];
 

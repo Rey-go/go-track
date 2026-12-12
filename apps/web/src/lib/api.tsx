@@ -148,3 +148,31 @@ export function useProjects() {
   );
   return { ...query, projects: query.data ?? [], byId };
 }
+
+/** Clientes visibles (para selectores y nombres). */
+export function useClients() {
+  const api = useApi();
+  const { can } = usePermissions();
+  const query = useQuery({
+    queryKey: ['clients', 'all'],
+    enabled: can('clients:read'),
+    staleTime: 120_000,
+    queryFn: async () => {
+      const clients: Schema<'Client'>[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await unwrap(
+          api.GET('/clients', { params: { query: { limit: 100, cursor } } }),
+        );
+        clients.push(...page.data);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && clients.length < 1000);
+      return clients;
+    },
+  });
+  const byId = useMemo(
+    () => new Map((query.data ?? []).map((c) => [c.id, c] as const)),
+    [query.data],
+  );
+  return { ...query, clients: query.data ?? [], byId };
+}

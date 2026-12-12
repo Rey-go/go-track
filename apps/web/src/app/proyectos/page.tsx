@@ -1,17 +1,20 @@
 'use client';
 
-import { FolderKanban, Search } from 'lucide-react';
+import { FolderKanban, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { HealthDot, ProjectStatusBadge } from '@/components/badges';
-import { Card, Empty, ErrorBox, Input, PageHeader, Select, Spinner } from '@/components/ui';
-import { errorMessage, useProjects } from '@/lib/api';
+import { NewProjectDialog } from '@/components/project-admin';
+import { Button, Card, Empty, ErrorBox, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import { errorMessage, usePermissions, useProjects } from '@/lib/api';
 import { PROJECT_STATUS_LABEL, formatDate } from '@/lib/format';
 
 export default function ProjectsPage() {
   const { projects, isLoading, error } = useProjects();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('active');
+  const [creating, setCreating] = useState(false);
+  const { can } = usePermissions();
   const rows = useMemo(() => {
     const text = q.trim().toLowerCase();
     return projects.filter(
@@ -26,7 +29,16 @@ export default function ProjectsPage() {
       <PageHeader
         title="Proyectos"
         subtitle="Avance, tickets, equipo y facturación de cada proyecto."
+        actions={
+          can('projects:create') &&
+          can('clients:read') && (
+            <Button variant="accent" onClick={() => setCreating(true)}>
+              <Plus className="size-4" /> Nuevo proyecto
+            </Button>
+          )
+        }
       />
+      {creating && <NewProjectDialog onClose={() => setCreating(false)} />}
       <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />

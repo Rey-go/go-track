@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Flag, Plus } from 'lucide-react';
+import { ArrowLeft, Flag, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -31,11 +31,19 @@ import {
   Table,
   cx,
 } from './ui';
-import { errorMessage, unwrap, useApi, usePeople, usePermissions } from '@/lib/api';
+import { EditProjectDialog, PlanDialog, RatesEditor, TeamDialog } from './project-admin';
+import { errorMessage, unwrap, useApi, useMe, usePeople, usePermissions } from '@/lib/api';
 import { TASK_STATUS_LABEL, formatDate, formatMinutes, formatMoney, todayIso } from '@/lib/format';
 import type { Schema } from '@go-track/sdk';
 
 type Tab = 'resumen' | 'tickets' | 'equipo' | 'facturacion';
+
+const DELIVERABLE_LABEL: Record<Schema<'DeliverableStatus'>, string> = {
+  pending: 'Entregable pendiente',
+  in_review: 'En revisión',
+  approved: 'Aprobado',
+  rejected: 'Rechazado',
+};
 
 const MEMBER_ROLE: Record<Schema<'MemberRole'>, string> = {
   pm: 'Project Manager',
@@ -49,6 +57,7 @@ export function ProjectView({ id, initialTab = 'resumen' }: { id: string; initia
   const api = useApi();
   const { can } = usePermissions();
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [editing, setEditing] = useState(false);
   const project = useQuery({
     queryKey: ['project', id],
     queryFn: () =>
@@ -87,12 +96,20 @@ export function ProjectView({ id, initialTab = 'resumen' }: { id: string; initia
             {p.healthNote && <> · {p.healthNote}</>}
           </p>
         </div>
-        {can('tickets:create') && (
-          <ButtonLink href="/tickets/nuevo" variant="accent">
-            <Plus className="size-4" /> Nuevo ticket
-          </ButtonLink>
-        )}
+        <div className="flex gap-2">
+          {can('projects:manage', 'project') && (
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" /> Editar
+            </Button>
+          )}
+          {can('tickets:create') && (
+            <ButtonLink href="/tickets/nuevo" variant="accent">
+              <Plus className="size-4" /> Nuevo ticket
+            </ButtonLink>
+          )}
+        </div>
       </div>
+      {editing && <EditProjectDialog project={p} onClose={() => setEditing(false)} />}
 
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs
@@ -128,6 +145,15 @@ function Overview({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const { can } = usePermissions();
   const { name } = usePeople();
+  const me = useMe();
+  const [planning, setPlanning] = useState(false);
+  const manager = can('projects:manage', 'project');
+  const members = useQuery({
+    queryKey: ['project', projectId, 'members'],
+    enabled: manager,
+    queryFn: () =>
+      unwrap(api.GET('/projects/{projectId}/members', { params: { path: { projectId } } })),
+  });
   const summary = useQuery({
     queryKey: ['project', projectId, 'summary'],
     queryFn: () =>
@@ -144,8 +170,8 @@ function Overview({ projectId }: { projectId: string }) {
       unwrap(api.GET('/projects/{projectId}/tasks', { params: { path: { projectId } } })),
   });
   const setStatus = useMutation({
-    mutationFn: ({ taskId, status }: { taskId: string; status: Schema<'TaskStatus'> }) =>
-      unwrap(api.PATCH('/tasks/{taskId}', { params: { path: { taskId } }, body: { status } })),
+    mutationFn: ({ taskId, ...body }: { taskId: string } & Schema<'UpdateTaskRequest'>) =>
+      unwrap(api.PATCH('/tasks/{taskId}', { params: { path: { taskId } }, body })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['project', projectId] }),
   });
 
@@ -207,6 +233,21 @@ function Overview({ projectId }: { projectId: string }) {
         </div>
       )}
       {s && <Progress value={s.tasks.progress} tone="amber" />}
+      {manager && (
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={() => setPlanning(true)}>
+            <Plus className="size-4" /> Agregar fase o tarea
+          </Button>
+        </div>
+      )}
+      {planning && (
+        <PlanDialog
+          projectId={projectId}
+          phases={phases.data?.data ?? []}
+          members={members.data?.data ?? []}
+          onClose={() => setPlanning(false)}
+        />
+      )}
 
       {tasks.isLoading || phases.isLoading ? (
         <Spinner />
@@ -264,7 +305,41 @@ function Overview({ projectId }: { projectId: string }) {
                             )}
                           </p>
                         </div>
-                        {can('projects:manage') ? (
+                        {t.deliverable && manager && (
+                          <div className="w-36 shrink-0">
+                            <Select
+                              value={t.deliverableStatus ?? 'pending'}
+                              onChange={(e) =>
+                                setStatus.mutate({
+                                  taskId: t.id,
+                                  deliverableStatus: e.target.value as Schema<'DeliverableStatus'>,
+                                })
+                              }
+                              className="h-8 text-xs"
+                              aria-label={`Entregable ${t.title}`}
+                            >
+                              {Object.entries(DELIVERABLE_LABEL).map(([k, label]) => (
+                                <option key={k} value={k}>
+                                  {label}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                        )}
+                        {t.deliverable && !manager && t.deliverableStatus && (
+                          <Badge
+                            tone={
+                              t.deliverableStatus === 'approved'
+                                ? 'green'
+                                : t.deliverableStatus === 'rejected'
+                                  ? 'red'
+                                  : 'slate'
+                            }
+                          >
+                            {DELIVERABLE_LABEL[t.deliverableStatus]}
+                          </Badge>
+                        )}
+                        {manager || (t.assigneeId === me.data?.id && can('projects:manage')) ? (
                           <div className="w-36 shrink-0">
                             <Select
                               value={t.status}
@@ -364,9 +439,21 @@ function Team({ projectId }: { projectId: string }) {
     queryFn: () =>
       unwrap(api.GET('/projects/{projectId}/members', { params: { path: { projectId } } })),
   });
+  const { can } = usePermissions();
+  const [editing, setEditing] = useState(false);
   if (members.isLoading) return <Spinner />;
   return (
-    <Card title="Equipo">
+    <Card
+      title="Equipo"
+      action={
+        can('projects:manage', 'project') &&
+        can('users:read') && (
+          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            <Pencil className="size-4" /> Editar equipo
+          </Button>
+        )
+      }
+    >
       <ul className="-mx-4 -my-4 divide-y divide-slate-100">
         {(members.data?.data ?? []).map((m) => (
           <li key={m.userId} className="flex items-center gap-3 px-4 py-3">
@@ -390,6 +477,13 @@ function Team({ projectId }: { projectId: string }) {
           </li>
         ))}
       </ul>
+      {editing && (
+        <TeamDialog
+          projectId={projectId}
+          members={members.data?.data ?? []}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </Card>
   );
 }
@@ -398,9 +492,14 @@ function Billing({ projectId }: { projectId: string }) {
   const api = useApi();
   const qc = useQueryClient();
   const { can } = usePermissions();
+  const team = useQuery({
+    queryKey: ['project', projectId, 'members'],
+    queryFn: () =>
+      unwrap(api.GET('/projects/{projectId}/members', { params: { path: { projectId } } })),
+  });
   const financials = useQuery({
     queryKey: ['project', projectId, 'financials'],
-    enabled: can('billing:read'),
+    enabled: can('reports:profitability'),
     retry: false,
     queryFn: () =>
       unwrap(api.GET('/projects/{projectId}/financials', { params: { path: { projectId } } })),
@@ -463,6 +562,16 @@ function Billing({ projectId }: { projectId: string }) {
       )}
       {financials.error && (
         <p className="text-sm text-slate-500">{errorMessage(financials.error)}</p>
+      )}
+
+      {can('rates:read') && (
+        <Card title="Tarifas por hora">
+          <RatesEditor
+            projectId={projectId}
+            members={team.data?.data ?? []}
+            canEdit={can('billing:manage')}
+          />
+        </Card>
       )}
 
       <Card

@@ -195,3 +195,41 @@ export function parseDuration(text: string): number | null {
   if (plain) return Math.round(Number(t) * 60);
   return null;
 }
+
+export const CONTRACT_TYPE_LABEL: Record<Schema<'ContractType'>, string> = {
+  fixed_price: 'Precio fijo (hitos)',
+  time_materials: 'Horas × tarifa',
+  hour_bank: 'Bolsa de horas',
+  ams: 'Soporte mensual (AMS)',
+};
+
+export const METHODOLOGY_LABEL: Record<Schema<'ProjectMethodology'>, string> = {
+  sap_activate: 'SAP Activate',
+  agile: 'Ágil',
+  waterfall: 'Cascada',
+  support: 'Soporte',
+};
+
+export const WEEKDAYS = [
+  [1, 'Lu'],
+  [2, 'Ma'],
+  [3, 'Mi'],
+  [4, 'Ju'],
+  [5, 'Vi'],
+  [6, 'Sá'],
+  [7, 'Do'],
+] as const;
+
+/** Zonas horarias más usadas por los clientes de Go (se puede escribir cualquier otra IANA). */
+export const TIMEZONES = [
+  'America/Santiago',
+  'America/Lima',
+  'America/Bogota',
+  'America/Mexico_City',
+  'America/Argentina/Buenos_Aires',
+  'America/Sao_Paulo',
+  'America/Panama',
+  'America/New_York',
+  'Europe/Madrid',
+  'UTC',
+];

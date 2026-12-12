@@ -28,7 +28,7 @@ export default function ReportsPage() {
       <PageHeader title="Informes" subtitle="Horas del equipo y cuentas por cobrar." />
       <div className="space-y-6">
         <HoursReport />
-        {can('billing:read') && <Receivables />}
+        {can('rates:read') && <Receivables />}
       </div>
     </>
   );

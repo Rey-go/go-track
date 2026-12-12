@@ -125,6 +125,7 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
     description: 'Facturación y cobranza. Ve pagos, horas valorizadas y rentabilidad.',
     external: false,
     grants: {
+      'users:read': 'global',
       'clients:read': 'global',
       'projects:read': 'global',
       'time:read-team': 'global',
