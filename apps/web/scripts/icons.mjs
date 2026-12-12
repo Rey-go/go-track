@@ -1,4 +1,5 @@
-// Genera los íconos PNG de la PWA a partir de los SVG de public/icons.
+// Genera los íconos PNG de la PWA a partir de los SVG de public/icons, hechos con el logo
+// oficial de Go-SCM (public/brand). Los tamaños chicos usan solo el "GO" (favicon.svg).
 // Uso: pnpm --filter @go-track/web icons
 import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +10,9 @@ const svg = (name) => readFile(new URL(name, dir));
 const outputs = [
   ['icon.svg', 'icon-192.png', 192],
   ['icon.svg', 'icon-512.png', 512],
-  ['icon.svg', 'favicon-32.png', 32],
+  ['favicon.svg', 'favicon-32.png', 32],
+  ['favicon.svg', '../../src/app/icon.png', 32],
+  ['maskable.svg', '../../src/app/apple-icon.png', 180],
   ['maskable.svg', 'maskable-512.png', 512],
   ['maskable.svg', 'apple-touch-icon.png', 180],
   ['badge.svg', 'badge-96.png', 96],

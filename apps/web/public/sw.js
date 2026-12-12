@@ -1,7 +1,12 @@
 /* Service worker de go-track: notificaciones push y página sin conexión. */
-const CACHE = 'go-track-v1';
+const CACHE = 'go-track-v2';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/badge-96.png'];
+const PRECACHE = [
+  OFFLINE_URL,
+  '/brand/goscm-dark.svg',
+  '/icons/icon-192.png',
+  '/icons/badge-96.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));

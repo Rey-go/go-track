@@ -23,7 +23,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiProvider, unwrap, useApi, useMe, usePermissions } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Logo } from './logo';
+import { GoScmLogo, Logo } from './logo';
 import { SignIn } from './sign-in';
 import { Spinner, cx } from './ui';
 
@@ -139,6 +139,10 @@ function Frame({ children }: { children: React.ReactNode }) {
         >
           <Menu className="size-6" />
         </button>
+        <Link href="/" className="flex items-end gap-1.5 lg:hidden" aria-label="Inicio">
+          <GoScmLogo dark={false} className="h-5 w-auto" />
+          <span className="font-semibold leading-none text-navy-900">track</span>
+        </Link>
         <div className="flex-1" />
         <NotificationBell />
         <Link

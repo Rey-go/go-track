@@ -192,8 +192,8 @@ API.
 
 - **Instalable:** en Android/Chrome/Edge aparece "Instalar app"; en iPhone, **Compartir → Agregar a
   inicio**. El ícono está en `apps/web/public/icons/` (SVG fuente; los PNG se regeneran con
-  `pnpm --filter @go-track/web icons`). Cuando tengamos el logo oficial de Go-SCM se reemplazan los
-  SVG y se vuelve a correr ese comando.
+  `pnpm --filter @go-track/web icons`). Están hechos con el logo oficial de Go-SCM
+  (`public/brand/goscm.svg` y su variante para fondo oscuro `goscm-dark.svg`).
 - **Push:** el service worker (`public/sw.js`) muestra las notificaciones y abre el enlace al
   tocarlas. Cada persona lo activa en **Mi perfil → Notificaciones push**. En iPhone solo funciona
   con la app instalada (iOS 16.4 o superior).

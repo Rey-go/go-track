@@ -1,16 +1,17 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-navy-50: #eef3fa;
-  --color-navy-100: #d6e1f1;
-  --color-navy-200: #aec3e2;
-  --color-navy-500: #2c5288;
-  --color-navy-700: #163563;
-  --color-navy-800: #12305a;
-  --color-navy-900: #0b1f3a;
-  --color-amber-400: #f7b84a;
-  --color-amber-500: #f5a623;
-  --color-amber-600: #d98c0b;
+  /* Paleta de marca Go-SCM: navy 1F3864 para títulos y cabeceras, ámbar F2A53C como único acento. */
+  --color-navy-50: #eef2f8;
+  --color-navy-100: #d8e0ee;
+  --color-navy-200: #b2c2dd;
+  --color-navy-500: #4565a0;
+  --color-navy-700: #2b4a80;
+  --color-navy-800: #2a4677;
+  --color-navy-900: #1f3864;
+  --color-amber-400: #f5b968;
+  --color-amber-500: #f2a53c;
+  --color-amber-600: #d9891c;
   --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -25,6 +26,6 @@
     @apply outline-2 outline-offset-2 outline-amber-500;
   }
   dialog::backdrop {
-    background: rgb(11 31 58 / 0.45);
+    background: rgb(31 56 100 / 0.45);
   }
 }

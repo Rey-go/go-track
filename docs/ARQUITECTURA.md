@@ -444,8 +444,8 @@ Ejemplos de uso: "¿qué tickets de mi cliente vencen hoy?", "carga 3 horas al G
 
 ## 11. App instalable (PWA) con icono de Go-SCM
 
-- **Web App Manifest** con nombre "go-track", colores de marca Go-SCM (azul marino y ámbar), `display: standalone` y accesos directos ("Nuevo ticket", "Mis tickets", "Cargar horas").
-- **Iconos:** 192 y 512 px, versión _maskable_ para Android, `apple-touch-icon` para iPhone, favicon e insignia monocroma para la barra de notificaciones. Se generan desde SVG (`apps/web/public/icons`, `pnpm --filter @go-track/web icons`). Hoy usan una marca provisional (la "G" con la barra ámbar del track); se reemplaza por el logo oficial de Go-SCM en vector cuando lo tengamos.
+- **Web App Manifest** con nombre "go-track", colores de marca Go-SCM (navy `#1F3864` y ámbar `#F2A53C`, los mismos de las presentaciones), `display: standalone` y accesos directos ("Nuevo ticket", "Mis tickets", "Cargar horas").
+- **Iconos:** 192 y 512 px, versión _maskable_ para Android, `apple-touch-icon` para iPhone, favicon e insignia monocroma para la barra de notificaciones. Se generan desde SVG (`apps/web/public/icons`, `pnpm --filter @go-track/web icons`). Usan el logo oficial de Go-SCM (`apps/web/public/brand`), vectorizado desde el activo de marca de las skills de Go: sobre fondo navy el "GO" va en blanco, y los tamaños chicos (favicon, insignia) usan solo el "GO". Si Go entrega el logo en vector original (SVG o AI), se reemplazan `public/brand/*.svg` y los SVG de `public/icons` y se vuelve a correr el comando.
 - **Service worker:** notificaciones push (las críticas quedan fijas hasta tocarlas), abre el enlace de cada aviso y muestra una página sin conexión. Los datos de la API no se guardan en caché. Más adelante: cola de acciones sin conexión (por ejemplo, horas cargadas sin señal que se envían al reconectar).
 - **Instalación guiada:** botón "Instalar go-track" en Android y escritorio, e instrucciones paso a paso en iPhone ("Compartir → Agregar a inicio").
 - **Distribución en tiendas (opcional, más adelante):** empaquetar la misma PWA con Capacitor o como TWA para publicarla en Google Play y App Store.
@@ -562,7 +562,7 @@ go-track/
 | --- | ---------------------------------------------------------- | ------------------------------------------------ | ----------- |
 | 1   | Nube de despliegue                                         | Azure (recomendado) u otra                       | Go          |
 | 2   | Número de WhatsApp Business                                | Número nuevo dedicado a go-track o uno existente | Go          |
-| 3   | Logo oficial Go-SCM en vector                              | Necesario para los iconos de la app              | Go          |
+| 3   | Logo oficial Go-SCM en vector original (opcional)          | Hoy se usa uno vectorizado desde el PNG de marca | Go          |
 | 4   | Tenant de Entra ID y administrador que registre la app     | Requiere un administrador de Microsoft 365 de Go | Go          |
 | 5   | Monedas e impuestos para pagos                             | Moneda local, USD, otras                         | Finanzas    |
 | 6   | Catálogo inicial de tipos de ticket, módulos y prioridades | Según los servicios de Go (SAP IBP, AMS, etc.)   | Delivery    |

@@ -1,27 +1,31 @@
-/** Marca de go-track: la "G" de Go-SCM con la barra ámbar del track. */
-export function LogoMark({ className = 'size-8' }: { className?: string }) {
+/**
+ * Logo oficial de Go-SCM (public/brand), vectorizado desde el activo de marca. En fondos
+ * oscuros se usa la variante con el "GO" en blanco.
+ */
+export function GoScmLogo({
+  dark = true,
+  className = 'h-6 w-auto',
+}: {
+  dark?: boolean;
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 512 512" className={className} aria-hidden>
-      <rect width="512" height="512" rx="112" fill="#12305a" />
-      <path
-        d="M352 160A136 136 0 1 0 392 256"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="56"
-        strokeLinecap="round"
-      />
-      <path d="M290 256h102" stroke="#f5a623" strokeWidth="56" strokeLinecap="round" />
-    </svg>
+    <img
+      src={dark ? '/brand/goscm-dark.svg' : '/brand/goscm.svg'}
+      alt="Go-SCM"
+      width={104}
+      height={23}
+      className={className}
+    />
   );
 }
 
+/** Marca de la app: logo de Go-SCM y el nombre del producto. */
 export function Logo() {
   return (
-    <span className="flex items-center gap-2">
-      <LogoMark />
-      <span className="text-lg font-semibold tracking-tight text-white">
-        go<span className="text-amber-500">-</span>track
-      </span>
+    <span className="flex items-end gap-2">
+      <GoScmLogo className="h-6 w-auto" />
+      <span className="text-lg font-semibold leading-none tracking-tight text-white">track</span>
     </span>
   );
 }

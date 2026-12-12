@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { DEV_MODE, useAuth } from '@/lib/auth';
-import { LogoMark } from './logo';
+import { GoScmLogo } from './logo';
 import { Button, ErrorBox, Textarea } from './ui';
 
 export function SignIn({ error }: { error: string | null }) {
@@ -13,8 +13,8 @@ export function SignIn({ error }: { error: string | null }) {
   return (
     <div className="grid min-h-screen place-items-center bg-navy-900 px-4">
       <div className="w-full max-w-sm text-center">
-        <LogoMark className="mx-auto size-20" />
-        <h1 className="mt-6 text-3xl font-semibold text-white">
+        <GoScmLogo className="mx-auto h-10 w-auto" />
+        <h1 className="mt-5 text-3xl font-semibold text-white">
           go<span className="text-amber-500">-</span>track
         </h1>
         <p className="mt-2 text-navy-200">
