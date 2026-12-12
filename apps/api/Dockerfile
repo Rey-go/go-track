@@ -1,4 +1,5 @@
-# Imagen de producción de la API. Construir desde la raíz del repositorio:
+# Imagen de producción de la API y del worker (mismo código, otro comando:
+#   node dist/worker.js). Construir desde la raíz del repositorio:
 #   docker build -f apps/api/Dockerfile -t go-track-api .
 FROM node:22-slim AS build
 WORKDIR /repo

@@ -36,5 +36,6 @@ API construida y probada contra PostgreSQL real (pruebas de integración que val
 
 - **Notificaciones:** centro de notificaciones en la app, preferencias por categoría y canal, horario de silencio, push en el teléfono (Web Push), correo y Teams (Microsoft Graph), alertas de SLA al 75 %, 90 % y vencido, y un worker con reintentos.
 - **WhatsApp:** vinculación segura del número con código, avisos con plantilla aprobada y comandos por chat (mis tickets, ver, tomar, comentar, resolver y cargar horas) con los permisos de cada cuenta.
+- **Servidor MCP:** Claude y otros agentes consultan y operan go-track con los permisos de cada persona (tickets, horas, estado de proyectos, SLA en riesgo e informes). SDK TypeScript generado desde el contrato.
 
-Pendiente: servidor MCP y la app web instalable.
+Pendiente: la app web instalable.

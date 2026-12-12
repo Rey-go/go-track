@@ -170,3 +170,37 @@ suyo. Cada número opera con los permisos de su cuenta, y desvincularlo corta el
 
 **Comandos:** `ayuda`, `mis tickets`, `ver GT-1042`, `tomar GT-1042`, `comentar GT-1042 texto`,
 `resolver GT-1042 texto` y `cargar 2h GT-1042 descripción` (también `30m` o `1,5h`).
+
+## Servidor MCP
+
+`apps/mcp` permite que Claude y otros agentes trabajen con go-track. No toca la base de datos:
+llama a la API con el token de la persona, así que ve y hace exactamente lo mismo que ella.
+
+```bash
+pnpm --filter @go-track/mcp dev     # http://localhost:3002/mcp
+```
+
+Variables: `API_URL`, `MCP_PUBLIC_URL`, `APP_URL`, `ENTRA_TENANT_ID` y `ENTRA_API_SCOPE`
+(por defecto `api://go-track/access_as_user`).
+
+Herramientas: `search_tickets`, `get_ticket`, `create_ticket`, `update_ticket`, `add_comment`,
+`log_time`, `my_work`, `list_projects`, `project_status`, `sla_at_risk` y `hours_report`.
+
+### Conectar Claude
+
+El servidor publica sus metadatos OAuth en `/.well-known/oauth-protected-resource/mcp`, apuntando
+al Entra ID de Go. Entra ID no admite registro dinámico de clientes, así que se registra uno:
+
+1. Nueva app registration: `go-track MCP`, single tenant.
+2. **Authentication → Add a platform → Web**, con la redirect URI que indique el cliente. Para
+   Claude: `https://claude.ai/api/mcp/auth_callback`.
+3. Crea un client secret y, en **API permissions**, agrega `go-track API → access_as_user` con
+   consentimiento del administrador.
+4. En Claude: **Configuración → Conectores → Agregar conector personalizado**, con la URL
+   `https://<dominio>/mcp` y, en opciones avanzadas, el client id y el secret del paso anterior.
+
+**Claude Code** (prueba rápida con un token de la CLI de Azure):
+
+```bash
+claude mcp add --transport http go-track https://<dominio>/mcp --header "Authorization: Bearer $(az account get-access-token --resource api://go-track --query accessToken -o tsv)"
+```
