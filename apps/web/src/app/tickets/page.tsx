@@ -3,7 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Plus, Search, Ticket } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { PriorityBadge, SlaBadge, StatusBadge } from '@/components/badges';
 import {
@@ -46,7 +46,6 @@ export default function TicketsPage() {
 
 function Tickets() {
   const api = useApi();
-  const router = useRouter();
   const params = useSearchParams();
   const { can, staff } = usePermissions();
   const { projects, byId: projectById } = useProjects();
@@ -169,8 +168,8 @@ function Tickets() {
           <ul className="-mx-4 divide-y divide-slate-100 border-t border-slate-100">
             {rows.map((t) => (
               <li key={t.id}>
-                <button
-                  onClick={() => router.push(`/tickets/${t.code}`)}
+                <Link
+                  href={`/tickets/${t.code}`}
                   className="grid w-full grid-cols-[auto_1fr_auto] items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 md:grid-cols-[auto_1fr_9rem_9rem_8rem]"
                 >
                   <PriorityBadge priority={t.priority} />
@@ -194,7 +193,7 @@ function Tickets() {
                   <div className="text-right">
                     <StatusBadge status={t.status} />
                   </div>
-                </button>
+                </Link>
               </li>
             ))}
           </ul>

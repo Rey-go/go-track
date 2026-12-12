@@ -53,12 +53,31 @@ tiene `ENTRA_JWKS_URI`: solo confía en las llaves de Microsoft.
 | ------------------------ | --------------------------------------------------------------------- |
 | `pnpm build`             | Compila todos los paquetes en orden                                   |
 | `pnpm test`              | Ejecuta todas las pruebas (necesita PostgreSQL)                       |
+| `pnpm e2e`               | Pruebas de punta a punta de la web (ver «Pruebas de la web»)          |
 | `pnpm typecheck`         | Verifica tipos                                                        |
 | `pnpm contract:lint`     | Valida el contrato OpenAPI                                            |
 | `pnpm contract:generate` | Regenera los tipos TypeScript desde el contrato                       |
 | `pnpm db:generate`       | Crea una migración a partir de cambios en `packages/db/src/schema.ts` |
 | `pnpm db:migrate`        | Aplica las migraciones pendientes                                     |
 | `pnpm format`            | Da formato al código                                                  |
+
+## Pruebas de la web
+
+Las pruebas de punta a punta (`apps/web/e2e`, Playwright) recorren la app como lo haría una
+persona: el cliente abre un ticket, soporte lo toma, carga horas y lo resuelve, el cliente lo
+cierra; una consultora envía su semana y la jefa de proyecto la aprueba; administración crea
+cliente, contrato, SLA, proyecto, equipo y plan; y cada rol ve solo su parte del menú.
+
+```bash
+createdb gotrack_e2e   # una sola vez
+pnpm --filter @go-track/api build
+pnpm e2e
+```
+
+Playwright levanta lo que no esté corriendo: el «Entra local» (`dev-auth.mjs`), la API compilada
+contra `gotrack_e2e` (o `E2E_DATABASE_URL`) y la web en modo desarrollo. Si la base está vacía,
+carga los datos de demostración. Los datos que crean las pruebas llevan un sufijo único, así que
+se pueden repetir sin limpiar la base. Si fallan, las capturas quedan en `apps/web/test-results`.
 
 ## Estructura
 
