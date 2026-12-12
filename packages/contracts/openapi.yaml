@@ -33,6 +33,16 @@ tags:
     description: Quién puede acceder a go-track
   - name: Roles
     description: Roles y permisos de la plataforma
+  - name: Clientes
+    description: Clientes, Delivery Managers y calendario laboral
+  - name: Contratos
+    description: Contratos de cada cliente
+  - name: SLA
+    description: Políticas de nivel de servicio
+  - name: Proyectos
+    description: Proyectos y sus miembros
+  - name: Tickets
+    description: Mesa de ayuda con SLA
   - name: Auditoría
     description: Registro de acciones sensibles
 
@@ -340,6 +350,844 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /clients:
+    get:
+      operationId: listClients
+      summary: Listar clientes
+      description: 'Requiere `clients:read`. Devuelve solo los clientes dentro del alcance del usuario.'
+      tags: [Clientes]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/RecordStatus'
+        - name: q
+          in: query
+          description: Buscar por código o nombre
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Página de clientes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createClient
+      summary: Crear un cliente
+      description: 'Requiere `clients:manage` con alcance global.'
+      tags: [Clientes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClientRequest'
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /clients/{clientId}:
+    parameters:
+      - $ref: '#/components/parameters/ClientId'
+    get:
+      operationId: getClient
+      summary: Obtener un cliente
+      description: 'Requiere `clients:read` sobre el cliente.'
+      tags: [Clientes]
+      responses:
+        '200':
+          description: Cliente
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateClient
+      summary: Actualizar un cliente
+      description: 'Requiere `clients:manage` sobre el cliente.'
+      tags: [Clientes]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClientRequest'
+      responses:
+        '200':
+          description: Cliente actualizado
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /clients/{clientId}/managers:
+    parameters:
+      - $ref: '#/components/parameters/ClientId'
+    put:
+      operationId: setClientManagers
+      summary: Asignar los Delivery Managers del cliente
+      description: |
+        Reemplaza la lista de Delivery Managers. Cada uno debe tener el rol `delivery_manager`.
+        Requiere `clients:manage` con alcance global.
+      tags: [Clientes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetClientManagersRequest'
+      responses:
+        '200':
+          description: Cliente con sus Delivery Managers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /clients/{clientId}/holidays:
+    parameters:
+      - $ref: '#/components/parameters/ClientId'
+    get:
+      operationId: listClientHolidays
+      summary: Feriados del cliente
+      description: 'Requiere `clients:read` sobre el cliente. Los feriados no cuentan para el SLA.'
+      tags: [Clientes]
+      responses:
+        '200':
+          description: Feriados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setClientHolidays
+      summary: Reemplazar los feriados del cliente
+      description: 'Requiere `clients:manage` sobre el cliente.'
+      tags: [Clientes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetHolidaysRequest'
+      responses:
+        '200':
+          description: Feriados actualizados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /clients/{clientId}/contracts:
+    parameters:
+      - $ref: '#/components/parameters/ClientId'
+    get:
+      operationId: listContracts
+      summary: Contratos del cliente
+      description: 'Requiere `clients:read` sobre el cliente.'
+      tags: [Contratos]
+      responses:
+        '200':
+          description: Contratos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createContract
+      summary: Crear un contrato
+      description: 'Requiere `clients:manage` sobre el cliente.'
+      tags: [Contratos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContractRequest'
+      responses:
+        '201':
+          description: Contrato creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /contracts/{contractId}:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+    get:
+      operationId: getContract
+      summary: Obtener un contrato
+      description: 'Requiere `clients:read` sobre el cliente del contrato.'
+      tags: [Contratos]
+      responses:
+        '200':
+          description: Contrato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateContract
+      summary: Actualizar un contrato
+      description: 'Requiere `clients:manage` sobre el cliente del contrato.'
+      tags: [Contratos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContractRequest'
+      responses:
+        '200':
+          description: Contrato actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /contracts/{contractId}/sla-policies:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+    get:
+      operationId: listSlaPolicies
+      summary: Políticas de SLA del contrato
+      description: 'Requiere `sla:read` sobre el cliente del contrato.'
+      tags: [SLA]
+      responses:
+        '200':
+          description: Políticas por prioridad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlaPolicyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setSlaPolicies
+      summary: Reemplazar las políticas de SLA del contrato
+      description: |
+        Requiere `sla:manage` sobre el cliente del contrato. Los tickets nuevos usan las
+        políticas vigentes al crearse; los abiertos conservan las suyas.
+      tags: [SLA]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSlaPoliciesRequest'
+      responses:
+        '200':
+          description: Políticas actualizadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlaPolicyList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects:
+    get:
+      operationId: listProjects
+      summary: Listar proyectos
+      description: 'Requiere `projects:read`. Devuelve solo los proyectos dentro del alcance del usuario.'
+      tags: [Proyectos]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: clientId
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/ProjectStatus'
+        - name: q
+          in: query
+          description: Buscar por código o nombre
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Página de proyectos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createProject
+      summary: Crear un proyecto
+      description: 'Requiere `projects:create` sobre el cliente.'
+      tags: [Proyectos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Proyecto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: getProject
+      summary: Obtener un proyecto
+      description: 'Requiere `projects:read` sobre el proyecto.'
+      tags: [Proyectos]
+      responses:
+        '200':
+          description: Proyecto
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProject
+      summary: Actualizar un proyecto
+      description: 'Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior).'
+      tags: [Proyectos]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Proyecto actualizado
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /projects/{projectId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listProjectMembers
+      summary: Miembros del proyecto
+      description: 'Requiere `projects:read` sobre el proyecto.'
+      tags: [Proyectos]
+      responses:
+        '200':
+          description: Miembros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setProjectMembers
+      summary: Reemplazar los miembros del proyecto
+      description: |
+        Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior). Los usuarios
+        con rol `client` solo pueden ser miembros con rol de proyecto `client`.
+      tags: [Proyectos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMembersRequest'
+      responses:
+        '200':
+          description: Miembros actualizados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tickets:
+    get:
+      operationId: listTickets
+      summary: Listar tickets
+      description: |
+        Requiere `tickets:read`. Devuelve solo los tickets dentro del alcance del usuario,
+        del más reciente al más antiguo.
+      tags: [Tickets]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: projectId
+          in: query
+          description: Filtrar por proyecto
+          schema:
+            type: string
+            format: uuid
+        - name: clientId
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filtrar por uno o más estados (separados por coma)
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/TicketStatus'
+        - name: priority
+          in: query
+          description: Filtrar por prioridad
+          schema:
+            $ref: '#/components/schemas/Priority'
+        - name: assigneeId
+          in: query
+          description: Filtrar por responsable. `me` para los propios, `none` para los sin asignar.
+          schema:
+            type: string
+            maxLength: 36
+        - name: requesterId
+          in: query
+          description: Filtrar por solicitante. `me` para los propios.
+          schema:
+            type: string
+            maxLength: 36
+        - name: slaAtRisk
+          in: query
+          description: Solo tickets con el SLA al 75 % o más, o vencido
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          description: Buscar en el título o por código (GT-1042)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createTicket
+      summary: Crear un ticket
+      description: |
+        Requiere `tickets:create` sobre el proyecto. El SLA se toma del contrato del proyecto
+        según la prioridad. Solo quien tiene `tickets:assign` puede indicar otro solicitante.
+      tags: [Tickets]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+      responses:
+        '201':
+          description: Ticket creado
+          headers:
+            Location:
+              description: URL del ticket creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tickets/{ticketId}:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      operationId: getTicket
+      summary: Obtener un ticket
+      description: 'Requiere `tickets:read` sobre el ticket. Acepta el ID o el código (GT-1042).'
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Ticket
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTicket
+      summary: Actualizar un ticket
+      description: |
+        Requiere `tickets:work` sobre el ticket. Cambiar la prioridad requiere `tickets:assign`
+        y recalcula el SLA conservando el tiempo ya consumido.
+      tags: [Tickets]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketRequest'
+      responses:
+        '200':
+          description: Ticket actualizado
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /tickets/{ticketId}/assign:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      operationId: assignTicket
+      summary: Asignar un ticket
+      description: |
+        Requiere `tickets:assign` sobre el ticket. El responsable debe ser miembro interno del
+        proyecto. `null` deja el ticket sin asignar.
+      tags: [Tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignTicketRequest'
+      responses:
+        '200':
+          description: Ticket asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tickets/{ticketId}/transition:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      operationId: transitionTicket
+      summary: Cambiar el estado de un ticket
+      description: |
+        Requiere `tickets:work` sobre el ticket. Solo se permiten las transiciones del flujo;
+        un cliente externo solo puede cerrar o reabrir un ticket resuelto.
+        `waiting_customer` pausa el SLA de resolución; reabrir lo reanuda.
+      tags: [Tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionTicketRequest'
+      responses:
+        '200':
+          description: Ticket con su nuevo estado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tickets/{ticketId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      operationId: listTicketComments
+      summary: Comentarios del ticket
+      description: |
+        Requiere `tickets:read` sobre el ticket. Los comentarios internos solo se devuelven a
+        quien tiene `tickets:read-internal`.
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Comentarios, del más antiguo al más reciente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTicketComment
+      summary: Comentar un ticket
+      description: |
+        Requiere `tickets:work` sobre el ticket; los comentarios internos requieren además
+        `tickets:read-internal`. La primera respuesta pública de Go cumple el SLA de primera
+        respuesta. Si el cliente responde a un ticket en espera, vuelve a "en progreso".
+      tags: [Tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Comentario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tickets/{ticketId}/history:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      operationId: getTicketHistory
+      summary: Historial del ticket
+      description: 'Requiere `tickets:read-internal` sobre el ticket.'
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Cambios del ticket, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     entra:
@@ -355,6 +1203,38 @@ components:
             access_as_user: Acceder a go-track como el usuario autenticado
 
   parameters:
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      description: ID del cliente
+      schema:
+        type: string
+        format: uuid
+    ContractId:
+      name: contractId
+      in: path
+      required: true
+      description: ID del contrato
+      schema:
+        type: string
+        format: uuid
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      description: ID del proyecto
+      schema:
+        type: string
+        format: uuid
+    TicketId:
+      name: ticketId
+      in: path
+      required: true
+      description: ID del ticket o su código (GT-1042)
+      schema:
+        type: string
+        maxLength: 36
     UserId:
       name: userId
       in: path
@@ -732,3 +1612,775 @@ components:
             $ref: '#/components/schemas/AuditEntry'
         nextCursor:
           type: [string, 'null']
+
+    RecordStatus:
+      type: string
+      enum: [active, inactive]
+
+    IsoDate:
+      type: string
+      format: date
+      description: Fecha en formato YYYY-MM-DD
+
+    BusinessHours:
+      type: object
+      additionalProperties: false
+      description: Horario laboral del cliente, en su zona horaria
+      required: [days, start, end]
+      properties:
+        days:
+          type: array
+          description: Días laborales ISO (1 = lunes … 7 = domingo)
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        start:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          examples: ['09:00']
+        end:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          examples: ['18:00']
+
+    Client:
+      type: object
+      required:
+        [id, code, name, country, timezone, businessHours, status, managerIds, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        country:
+          type: [string, 'null']
+        timezone:
+          type: string
+          examples: ['America/Santiago']
+        businessHours:
+          $ref: '#/components/schemas/BusinessHours'
+        status:
+          $ref: '#/components/schemas/RecordStatus'
+        managerIds:
+          type: array
+          description: Delivery Managers asignados
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ClientPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Client'
+        nextCursor:
+          type: [string, 'null']
+
+    CreateClientRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, timezone]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{1,19}$'
+          description: Código corto y único, por ejemplo ACME
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: Código ISO 3166-1 alfa-2
+        timezone:
+          type: string
+          maxLength: 64
+        businessHours:
+          $ref: '#/components/schemas/BusinessHours'
+
+    UpdateClientRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        country:
+          type: [string, 'null']
+          minLength: 2
+          maxLength: 2
+        timezone:
+          type: string
+          maxLength: 64
+        businessHours:
+          $ref: '#/components/schemas/BusinessHours'
+        status:
+          $ref: '#/components/schemas/RecordStatus'
+
+    SetClientManagersRequest:
+      type: object
+      additionalProperties: false
+      required: [userIds]
+      properties:
+        userIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    Holiday:
+      type: object
+      additionalProperties: false
+      required: [date, name]
+      properties:
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    HolidayList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holiday'
+
+    SetHolidaysRequest:
+      type: object
+      additionalProperties: false
+      required: [holidays]
+      properties:
+        holidays:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Holiday'
+
+    ContractType:
+      type: string
+      description: |
+        `fixed_price`: precio fijo por hitos. `time_materials`: horas × tarifa.
+        `hour_bank`: bolsa de horas. `ams`: soporte mensual.
+      enum: [fixed_price, time_materials, hour_bank, ams]
+
+    Currency:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      description: Código ISO 4217
+      examples: ['USD', 'CLP']
+
+    Contract:
+      type: object
+      required:
+        [
+          id,
+          clientId,
+          code,
+          name,
+          type,
+          startDate,
+          endDate,
+          hourBank,
+          currency,
+          status,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ContractType'
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          type: [string, 'null']
+          format: date
+        hourBank:
+          type: [integer, 'null']
+          description: Horas contratadas (bolsa)
+        currency:
+          $ref: '#/components/schemas/Currency'
+        status:
+          $ref: '#/components/schemas/RecordStatus'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ContractList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contract'
+
+    CreateContractRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, type, startDate, currency]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/ContractType'
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+        hourBank:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        currency:
+          $ref: '#/components/schemas/Currency'
+
+    UpdateContractRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        endDate:
+          type: [string, 'null']
+          format: date
+        hourBank:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 1000000
+        status:
+          $ref: '#/components/schemas/RecordStatus'
+
+    Priority:
+      type: string
+      description: P1 crítica, P2 alta, P3 media, P4 baja
+      enum: [P1, P2, P3, P4]
+
+    SlaPolicy:
+      type: object
+      additionalProperties: false
+      required: [priority, firstResponseMinutes, resolutionMinutes, businessHoursOnly]
+      properties:
+        priority:
+          $ref: '#/components/schemas/Priority'
+        firstResponseMinutes:
+          type: integer
+          minimum: 1
+          maximum: 525600
+        resolutionMinutes:
+          type: integer
+          minimum: 1
+          maximum: 525600
+        businessHoursOnly:
+          type: boolean
+          description: true cuenta solo horario laboral; false corre 24x7
+
+    SlaPolicyList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlaPolicy'
+
+    SetSlaPoliciesRequest:
+      type: object
+      additionalProperties: false
+      required: [policies]
+      properties:
+        policies:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/SlaPolicy'
+
+    ProjectStatus:
+      type: string
+      enum: [planned, active, on_hold, closed]
+
+    ProjectHealth:
+      type: string
+      description: Semáforo del proyecto
+      enum: [green, yellow, red]
+
+    ProjectMethodology:
+      type: string
+      enum: [sap_activate, agile, waterfall, support]
+
+    Project:
+      type: object
+      required:
+        [
+          id,
+          clientId,
+          contractId,
+          code,
+          name,
+          description,
+          methodology,
+          status,
+          health,
+          healthNote,
+          startDate,
+          endDate,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+          format: uuid
+        contractId:
+          type: [string, 'null']
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        methodology:
+          $ref: '#/components/schemas/ProjectMethodology'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        health:
+          $ref: '#/components/schemas/ProjectHealth'
+        healthNote:
+          type: [string, 'null']
+        startDate:
+          type: [string, 'null']
+          format: date
+        endDate:
+          type: [string, 'null']
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        nextCursor:
+          type: [string, 'null']
+
+    CreateProjectRequest:
+      type: object
+      additionalProperties: false
+      required: [clientId, code, name]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        methodology:
+          $ref: '#/components/schemas/ProjectMethodology'
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+
+    UpdateProjectRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        contractId:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 5000
+        methodology:
+          $ref: '#/components/schemas/ProjectMethodology'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        health:
+          $ref: '#/components/schemas/ProjectHealth'
+        healthNote:
+          type: [string, 'null']
+          maxLength: 2000
+        startDate:
+          type: [string, 'null']
+          format: date
+        endDate:
+          type: [string, 'null']
+          format: date
+
+    MemberRole:
+      type: string
+      description: Rol dentro del proyecto
+      enum: [pm, consultant, support, client, observer]
+
+    ProjectMember:
+      type: object
+      required: [userId, displayName, email, role, allocationPct]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        allocationPct:
+          type: [integer, 'null']
+
+    MemberList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectMember'
+
+    SetMembersRequest:
+      type: object
+      additionalProperties: false
+      required: [members]
+      properties:
+        members:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [userId, role]
+            properties:
+              userId:
+                type: string
+                format: uuid
+              role:
+                $ref: '#/components/schemas/MemberRole'
+              allocationPct:
+                type: integer
+                minimum: 0
+                maximum: 100
+
+    TicketType:
+      type: string
+      enum: [incident, request, question, change, defect]
+
+    TicketStatus:
+      type: string
+      enum: [new, assigned, in_progress, waiting_customer, resolved, closed]
+
+    SlaClock:
+      type: object
+      required:
+        [targetMinutes, businessHoursOnly, consumedMinutes, progress, dueAt, completedAt, status]
+      properties:
+        targetMinutes:
+          type: integer
+        businessHoursOnly:
+          type: boolean
+        consumedMinutes:
+          type: integer
+        progress:
+          type: integer
+          description: Porcentaje del plazo consumido (puede superar 100)
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+          description: Vencimiento proyectado; nulo si está en pausa o terminado
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        status:
+          type: string
+          enum: [running, paused, met, breached]
+
+    TicketSla:
+      type: object
+      required: [firstResponse, resolution]
+      properties:
+        firstResponse:
+          oneOf:
+            - $ref: '#/components/schemas/SlaClock'
+            - type: 'null'
+        resolution:
+          oneOf:
+            - $ref: '#/components/schemas/SlaClock'
+            - type: 'null'
+
+    Ticket:
+      type: object
+      required:
+        [
+          id,
+          code,
+          number,
+          projectId,
+          clientId,
+          type,
+          priority,
+          status,
+          title,
+          description,
+          module,
+          requesterId,
+          assigneeId,
+          firstRespondedAt,
+          resolvedAt,
+          closedAt,
+          sla,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          examples: ['GT-1042']
+        number:
+          type: integer
+        projectId:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/TicketType'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        title:
+          type: string
+        description:
+          type: string
+        module:
+          type: [string, 'null']
+          description: Módulo o área, por ejemplo "IBP Demand"
+        requesterId:
+          type: string
+          format: uuid
+        assigneeId:
+          type: [string, 'null']
+          format: uuid
+        firstRespondedAt:
+          type: [string, 'null']
+          format: date-time
+        resolvedAt:
+          type: [string, 'null']
+          format: date-time
+        closedAt:
+          type: [string, 'null']
+          format: date-time
+        sla:
+          $ref: '#/components/schemas/TicketSla'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TicketPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        nextCursor:
+          type: [string, 'null']
+
+    CreateTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [projectId, type, priority, title, description]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/TicketType'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        module:
+          type: string
+          maxLength: 100
+        requesterId:
+          type: string
+          format: uuid
+          description: Solicitante; por defecto, quien crea el ticket
+
+    UpdateTicketRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        type:
+          $ref: '#/components/schemas/TicketType'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        module:
+          type: [string, 'null']
+          maxLength: 100
+
+    AssignTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [assigneeId]
+      properties:
+        assigneeId:
+          type: [string, 'null']
+          format: uuid
+
+    TransitionTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to:
+          $ref: '#/components/schemas/TicketStatus'
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Comentario público opcional que acompaña el cambio
+
+    CommentVisibility:
+      type: string
+      description: '`public`: lo ve el cliente. `internal`: solo el equipo de Go.'
+      enum: [public, internal]
+
+    Comment:
+      type: object
+      required: [id, ticketId, authorId, body, visibility, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketId:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        body:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/CommentVisibility'
+        createdAt:
+          type: string
+          format: date-time
+
+    CommentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+
+    CreateCommentRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        visibility:
+          $ref: '#/components/schemas/CommentVisibility'

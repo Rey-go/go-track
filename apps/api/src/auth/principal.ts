@@ -9,6 +9,12 @@ export interface Principal {
   email: string;
   displayName: string;
   roles: RoleKey[];
+  /** Clientes asignados como Delivery Manager (alcance `client`). */
+  clientIds: string[];
+  /** Proyectos donde es miembro (alcance `project`). */
+  projectIds: string[];
+  /** Clientes de esos proyectos (para ver el cliente con alcance `project`). */
+  projectClientIds: string[];
 }
 
 declare module 'fastify' {

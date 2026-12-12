@@ -28,6 +28,8 @@ export interface OperationInfo {
 
 interface CompiledOperation extends OperationInfo {
   path: string;
+  /** Parámetros de query tipo arreglo que llegan separados por coma. */
+  csvQuery: string[];
   query?: ValidateFunction;
   params?: ValidateFunction;
   headers?: ValidateFunction;
@@ -85,6 +87,13 @@ export class ContractValidator {
     const run = (validate: ValidateFunction | undefined, data: unknown, prefix: string) => {
       if (validate && !validate(data ?? {})) errors.push(...toFieldErrors(validate.errors, prefix));
     };
+
+    if (request.query && typeof request.query === 'object') {
+      const query = request.query as Record<string, unknown>;
+      for (const name of op.csvQuery) {
+        if (typeof query[name] === 'string') query[name] = (query[name] as string).split(',');
+      }
+    }
 
     run(op.params, request.params, 'path');
     run(op.query, request.query, 'query');
@@ -159,6 +168,9 @@ export class ContractValidator {
           operationId,
           method: method.toUpperCase(),
           path,
+          csvQuery: parameters
+            .filter((p) => p.in === 'query' && p.schema?.type === 'array')
+            .map((p) => p.name),
           isPublic: security.length === 0,
           params: this.compileParameters(parameters, 'path', true),
           query: this.compileParameters(parameters, 'query', true),

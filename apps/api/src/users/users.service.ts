@@ -7,8 +7,11 @@ import {
 } from '@go-track/auth';
 import type { Schema } from '@go-track/contracts';
 import {
+  clientManagers,
   type Database,
   idempotencyKeys,
+  projectMembers,
+  projects,
   newId,
   userRoles,
   users,
@@ -91,7 +94,24 @@ export class UsersService {
     }
 
     const roles = await this.rolesOf(this.db, row.id);
-    return { id: row.id, email: row.email, displayName: row.displayName, roles };
+    const memberships = await this.db
+      .select({ projectId: projectMembers.projectId, clientId: projects.clientId })
+      .from(projectMembers)
+      .innerJoin(projects, eq(projects.id, projectMembers.projectId))
+      .where(eq(projectMembers.userId, row.id));
+    const managed = await this.db
+      .select({ clientId: clientManagers.clientId })
+      .from(clientManagers)
+      .where(eq(clientManagers.userId, row.id));
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.displayName,
+      roles,
+      clientIds: managed.map((m) => m.clientId),
+      projectIds: memberships.map((m) => m.projectId),
+      projectClientIds: [...new Set(memberships.map((m) => m.clientId))],
+    };
   }
 
   private async findForLogin(identity: VerifiedIdentity): Promise<UserRow | undefined> {

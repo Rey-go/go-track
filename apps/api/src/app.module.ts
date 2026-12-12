@@ -3,6 +3,15 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditController } from './audit/audit.controller.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthGuard } from './auth/auth.guard.js';
+import { ClientsController, ContractsController } from './clients/clients.controller.js';
+import { ClientsService } from './clients/clients.service.js';
+import { ContractsService } from './clients/contracts.service.js';
+import { IdempotencyService } from './common/idempotency.service.js';
+import { OutboxService } from './common/outbox.service.js';
+import { ProjectsController } from './projects/projects.controller.js';
+import { ProjectsService } from './projects/projects.service.js';
+import { TicketsController } from './tickets/tickets.controller.js';
+import { TicketsService } from './tickets/tickets.service.js';
 import { EntraTokenVerifier, TOKEN_VERIFIER, type TokenVerifier } from './auth/token-verifier.js';
 import { ContractValidator } from './common/contract.js';
 import { ContractInterceptor } from './common/contract.interceptor.js';
@@ -35,6 +44,10 @@ export class AppModule {
         UsersController,
         RolesController,
         AuditController,
+        ClientsController,
+        ContractsController,
+        ProjectsController,
+        TicketsController,
       ],
       providers: [
         configProvider,
@@ -45,6 +58,12 @@ export class AppModule {
         },
         AuditService,
         UsersService,
+        OutboxService,
+        IdempotencyService,
+        ClientsService,
+        ContractsService,
+        ProjectsService,
+        TicketsService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ContractInterceptor },
         { provide: APP_FILTER, useClass: ProblemFilter },

@@ -114,6 +114,17 @@ export class Harness {
     return { id, oid, email, roles, token: await this.token({ oid, email }) };
   }
 
+  /** Consulta directa a la base de datos de prueba (para verificar efectos internos). */
+  async sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
+    const client = new pg.Client({ connectionString: DATABASE_URL });
+    await client.connect();
+    try {
+      return (await client.query(text, params)).rows as T[];
+    } finally {
+      await client.end();
+    }
+  }
+
   async request(
     method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
