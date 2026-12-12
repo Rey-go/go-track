@@ -43,6 +43,10 @@ tags:
     description: Proyectos y sus miembros
   - name: Tickets
     description: Mesa de ayuda con SLA
+  - name: Tareas
+    description: Tareas y entregables de los proyectos
+  - name: Horas
+    description: Registro y aprobación de horas
   - name: Auditoría
     description: Registro de acciones sensibles
 
@@ -1188,6 +1192,447 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /projects/{projectId}/phases:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listPhases
+      summary: Fases del proyecto
+      description: 'Requiere `projects:read` sobre el proyecto. Ordenadas por posición.'
+      tags: [Proyectos]
+      responses:
+        '200':
+          description: Fases
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhaseList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createPhase
+      summary: Crear una fase
+      description: 'Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior).'
+      tags: [Proyectos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePhaseRequest'
+      responses:
+        '201':
+          description: Fase creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Phase'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /phases/{phaseId}:
+    parameters:
+      - $ref: '#/components/parameters/PhaseId'
+    patch:
+      operationId: updatePhase
+      summary: Actualizar una fase
+      description: 'Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior).'
+      tags: [Proyectos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePhaseRequest'
+      responses:
+        '200':
+          description: Fase actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Phase'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deletePhase
+      summary: Eliminar una fase
+      description: |
+        Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior).
+        Sus tareas quedan sin fase.
+      tags: [Proyectos]
+      responses:
+        '204':
+          description: Fase eliminada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listTasks
+      summary: Tareas del proyecto
+      description: 'Requiere `projects:read` sobre el proyecto.'
+      tags: [Tareas]
+      parameters:
+        - name: phaseId
+          in: query
+          description: Filtrar por fase
+          schema:
+            type: string
+            format: uuid
+        - name: assigneeId
+          in: query
+          description: Filtrar por responsable (`me` para las propias)
+          schema:
+            type: string
+            maxLength: 36
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+        - name: deliverable
+          in: query
+          description: Solo entregables
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Tareas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTask
+      summary: Crear una tarea
+      description: 'Requiere `projects:manage` sobre el proyecto (alcance proyecto o superior).'
+      tags: [Tareas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Tarea creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      operationId: getTask
+      summary: Obtener una tarea
+      description: 'Requiere `projects:read` sobre el proyecto de la tarea.'
+      tags: [Tareas]
+      responses:
+        '200':
+          description: Tarea
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTask
+      summary: Actualizar una tarea
+      description: |
+        Con `projects:manage` (alcance proyecto o superior) se puede cambiar todo. El responsable
+        de la tarea solo puede cambiar su estado. Aprobar o rechazar un entregable requiere
+        alcance de proyecto o superior.
+      tags: [Tareas]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Tarea actualizada
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /projects/{projectId}/summary:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: getProjectSummary
+      summary: Resumen del proyecto
+      description: |
+        Avance de tareas y entregables, tickets abiertos y en riesgo, y horas consumidas contra
+        la bolsa. Requiere `projects:read`; las horas requieren `time:read-summary`.
+      tags: [Proyectos]
+      responses:
+        '200':
+          description: Resumen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /time-entries:
+    get:
+      operationId: listTimeEntries
+      summary: Listar registros de horas
+      description: |
+        Sin filtros devuelve las horas propias. Las horas de otras personas requieren
+        `time:read-team` sobre el proyecto.
+      tags: [Horas]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: userId
+          in: query
+          description: Persona (`me` por defecto; `all` para todo el equipo visible)
+          schema:
+            type: string
+            maxLength: 36
+        - name: projectId
+          in: query
+          description: Filtrar por proyecto
+          schema:
+            type: string
+            format: uuid
+        - name: ticketId
+          in: query
+          description: Filtrar por ticket
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/TimeEntryStatus'
+        - name: from
+          in: query
+          description: Desde esta fecha (incluida)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Hasta esta fecha (incluida)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Página de registros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createTimeEntry
+      summary: Registrar horas
+      description: |
+        Requiere `time:log`. Solo en proyectos donde la persona es miembro interno, contra un
+        ticket o una tarea del mismo proyecto (o el proyecto en general). Máximo 24 h por día.
+      tags: [Horas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTimeEntryRequest'
+      responses:
+        '201':
+          description: Registro creado (borrador)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /time-entries/{timeEntryId}:
+    parameters:
+      - $ref: '#/components/parameters/TimeEntryId'
+    patch:
+      operationId: updateTimeEntry
+      summary: Corregir un registro de horas
+      description: 'Solo la persona dueña, y solo en borrador o rechazado (vuelve a borrador).'
+      tags: [Horas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTimeEntryRequest'
+      responses:
+        '200':
+          description: Registro actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteTimeEntry
+      summary: Eliminar un registro de horas
+      description: 'Solo la persona dueña, y solo en borrador o rechazado.'
+      tags: [Horas]
+      responses:
+        '204':
+          description: Registro eliminado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /time-entries/submit:
+    post:
+      operationId: submitTimeEntries
+      summary: Enviar horas a aprobación
+      description: Envía los borradores propios indicados (o todos los del rango de fechas).
+      tags: [Horas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitTimeEntriesRequest'
+      responses:
+        '200':
+          description: Registros enviados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntryBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /time-entries/decide:
+    post:
+      operationId: decideTimeEntries
+      summary: Aprobar o rechazar horas
+      description: |
+        Requiere `time:approve` sobre el proyecto de cada registro. Nadie aprueba sus propias
+        horas. Rechazar exige un motivo. Las horas aprobadas quedan bloqueadas.
+      tags: [Horas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideTimeEntriesRequest'
+      responses:
+        '200':
+          description: Registros aprobados o rechazados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntryBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     entra:
@@ -1203,6 +1648,30 @@ components:
             access_as_user: Acceder a go-track como el usuario autenticado
 
   parameters:
+    PhaseId:
+      name: phaseId
+      in: path
+      required: true
+      description: ID de la fase
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      description: ID de la tarea
+      schema:
+        type: string
+        format: uuid
+    TimeEntryId:
+      name: timeEntryId
+      in: path
+      required: true
+      description: ID del registro de horas
+      schema:
+        type: string
+        format: uuid
     ClientId:
       name: clientId
       in: path
@@ -2384,3 +2853,444 @@ components:
           maxLength: 20000
         visibility:
           $ref: '#/components/schemas/CommentVisibility'
+
+    PhaseStatus:
+      type: string
+      enum: [pending, in_progress, done]
+
+    Phase:
+      type: object
+      required: [id, projectId, name, position, status, startDate, endDate]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PhaseStatus'
+        startDate:
+          type: [string, 'null']
+          format: date
+        endDate:
+          type: [string, 'null']
+          format: date
+
+    PhaseList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Phase'
+
+    CreatePhaseRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        position:
+          type: integer
+          minimum: 0
+          description: Posición; por defecto, al final
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+
+    UpdatePhaseRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        position:
+          type: integer
+          minimum: 0
+        status:
+          $ref: '#/components/schemas/PhaseStatus'
+        startDate:
+          type: [string, 'null']
+          format: date
+        endDate:
+          type: [string, 'null']
+          format: date
+
+    TaskStatus:
+      type: string
+      enum: [todo, in_progress, blocked, done]
+
+    DeliverableStatus:
+      type: string
+      enum: [pending, in_review, approved, rejected]
+
+    Task:
+      type: object
+      required:
+        [
+          id,
+          projectId,
+          phaseId,
+          title,
+          description,
+          assigneeId,
+          status,
+          dueDate,
+          estimateMinutes,
+          deliverable,
+          deliverableStatus,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        phaseId:
+          type: [string, 'null']
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        assigneeId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        dueDate:
+          type: [string, 'null']
+          format: date
+        estimateMinutes:
+          type: [integer, 'null']
+        deliverable:
+          type: boolean
+        deliverableStatus:
+          oneOf:
+            - $ref: '#/components/schemas/DeliverableStatus'
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TaskList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+
+    CreateTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        phaseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 10000
+        assigneeId:
+          type: string
+          format: uuid
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        estimateMinutes:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        deliverable:
+          type: boolean
+
+    UpdateTaskRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        phaseId:
+          type: [string, 'null']
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 10000
+        assigneeId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        dueDate:
+          type: [string, 'null']
+          format: date
+        estimateMinutes:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 1000000
+        deliverable:
+          type: boolean
+        deliverableStatus:
+          $ref: '#/components/schemas/DeliverableStatus'
+
+    ProjectSummary:
+      type: object
+      required: [projectId, tasks, deliverables, tickets, hours]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        tasks:
+          type: object
+          required: [total, done, blocked, overdue, progress]
+          properties:
+            total:
+              type: integer
+            done:
+              type: integer
+            blocked:
+              type: integer
+            overdue:
+              type: integer
+            progress:
+              type: integer
+              description: Porcentaje de tareas terminadas
+        deliverables:
+          type: object
+          required: [total, approved, inReview]
+          properties:
+            total:
+              type: integer
+            approved:
+              type: integer
+            inReview:
+              type: integer
+        tickets:
+          type: object
+          required: [open, atRisk, breached]
+          properties:
+            open:
+              type: integer
+            atRisk:
+              type: integer
+            breached:
+              type: integer
+        hours:
+          description: Nulo si no tiene permiso para ver horas
+          oneOf:
+            - type: object
+              required: [approvedMinutes, pendingMinutes, bankMinutes, bankUsedPct]
+              properties:
+                approvedMinutes:
+                  type: integer
+                pendingMinutes:
+                  type: integer
+                  description: Enviadas, aún sin aprobar
+                bankMinutes:
+                  type: [integer, 'null']
+                  description: Bolsa contratada (nulo si el contrato no tiene bolsa)
+                bankUsedPct:
+                  type: [integer, 'null']
+            - type: 'null'
+
+    TimeEntryStatus:
+      type: string
+      enum: [draft, submitted, approved, rejected]
+
+    TimeEntry:
+      type: object
+      required:
+        [
+          id,
+          userId,
+          projectId,
+          ticketId,
+          taskId,
+          date,
+          minutes,
+          description,
+          billable,
+          status,
+          approverId,
+          decidedAt,
+          rejectionReason,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        ticketId:
+          type: [string, 'null']
+          format: uuid
+        taskId:
+          type: [string, 'null']
+          format: uuid
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        minutes:
+          type: integer
+        description:
+          type: string
+        billable:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/TimeEntryStatus'
+        approverId:
+          type: [string, 'null']
+          format: uuid
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        rejectionReason:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TimeEntryPage:
+      type: object
+      required: [data, nextCursor, totalMinutes]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeEntry'
+        nextCursor:
+          type: [string, 'null']
+        totalMinutes:
+          type: integer
+          description: Total de minutos de todos los registros que cumplen el filtro
+
+    CreateTimeEntryRequest:
+      type: object
+      additionalProperties: false
+      required: [projectId, date, minutes, description]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        ticketId:
+          type: string
+          description: ID o código del ticket (GT-1042)
+          maxLength: 36
+        taskId:
+          type: string
+          format: uuid
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        billable:
+          type: boolean
+          default: true
+
+    UpdateTimeEntryRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        billable:
+          type: boolean
+
+    SubmitTimeEntriesRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        from:
+          $ref: '#/components/schemas/IsoDate'
+        to:
+          $ref: '#/components/schemas/IsoDate'
+
+    DecideTimeEntriesRequest:
+      type: object
+      additionalProperties: false
+      required: [ids, decision]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        decision:
+          type: string
+          enum: [approve, reject]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Obligatorio al rechazar
+
+    TimeEntryBatchResult:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeEntry'

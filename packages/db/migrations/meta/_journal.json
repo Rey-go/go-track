@@ -22,6 +22,13 @@
       "when": 1797037641478,
       "tag": "0002_stage1_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797038258450,
+      "tag": "0003_stage3_tasks_time",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,10 @@ import { ProjectsController } from './projects/projects.controller.js';
 import { ProjectsService } from './projects/projects.service.js';
 import { TicketsController } from './tickets/tickets.controller.js';
 import { TicketsService } from './tickets/tickets.service.js';
+import { TimeController } from './time/time.controller.js';
+import { TimeService } from './time/time.service.js';
+import { WorkController } from './work/work.controller.js';
+import { WorkService } from './work/work.service.js';
 import { EntraTokenVerifier, TOKEN_VERIFIER, type TokenVerifier } from './auth/token-verifier.js';
 import { ContractValidator } from './common/contract.js';
 import { ContractInterceptor } from './common/contract.interceptor.js';
@@ -48,6 +52,8 @@ export class AppModule {
         ContractsController,
         ProjectsController,
         TicketsController,
+        WorkController,
+        TimeController,
       ],
       providers: [
         configProvider,
@@ -64,6 +70,8 @@ export class AppModule {
         ContractsService,
         ProjectsService,
         TicketsService,
+        WorkService,
+        TimeService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ContractInterceptor },
         { provide: APP_FILTER, useClass: ProblemFilter },

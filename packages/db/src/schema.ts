@@ -406,3 +406,105 @@ export type ProjectRow = typeof projects.$inferSelect;
 export type TicketRow = typeof tickets.$inferSelect;
 export type SlaClockRow = typeof slaClocks.$inferSelect;
 export type CommentRow = typeof ticketComments.$inferSelect;
+
+// =============================================================================
+// Etapa 3: fases, tareas, entregables y horas
+// =============================================================================
+
+export const phaseStatus = pgEnum('phase_status', ['pending', 'in_progress', 'done']);
+export const taskStatus = pgEnum('task_status', ['todo', 'in_progress', 'blocked', 'done']);
+export const deliverableStatus = pgEnum('deliverable_status', [
+  'pending',
+  'in_review',
+  'approved',
+  'rejected',
+]);
+export const timeEntryStatus = pgEnum('time_entry_status', [
+  'draft',
+  'submitted',
+  'approved',
+  'rejected',
+]);
+
+export const projectPhases = pgTable(
+  'project_phases',
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    position: integer().notNull(),
+    status: phaseStatus().notNull().default('pending'),
+    startDate: text(),
+    endDate: text(),
+    ...timestamps,
+  },
+  (t) => [index('project_phases_project_idx').on(t.projectId, t.position)],
+);
+
+export const tasks = pgTable(
+  'tasks',
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    phaseId: uuid().references(() => projectPhases.id, { onDelete: 'set null' }),
+    title: text().notNull(),
+    description: text(),
+    assigneeId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    status: taskStatus().notNull().default('todo'),
+    dueDate: text(),
+    estimateMinutes: integer(),
+    /** Entregable: requiere aprobación del PM o del cliente. */
+    deliverable: boolean().notNull().default(false),
+    deliverableStatus: deliverableStatus(),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    index('tasks_project_idx').on(t.projectId),
+    index('tasks_assignee_idx').on(t.assigneeId),
+    index('tasks_phase_idx').on(t.phaseId),
+  ],
+);
+
+export const timeEntries = pgTable(
+  'time_entries',
+  {
+    id: uuid().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'restrict' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    ticketId: uuid().references(() => tickets.id, { onDelete: 'restrict' }),
+    taskId: uuid().references(() => tasks.id, { onDelete: 'restrict' }),
+    date: text().notNull(),
+    minutes: integer().notNull(),
+    description: text().notNull(),
+    billable: boolean().notNull().default(true),
+    status: timeEntryStatus().notNull().default('draft'),
+    approverId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp({ withTimezone: true }),
+    rejectionReason: text(),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    index('time_entries_user_date_idx').on(t.userId, t.date),
+    index('time_entries_project_idx').on(t.projectId, t.date),
+    index('time_entries_status_idx').on(t.status),
+    check('time_entries_minutes_check', sql`${t.minutes} between 1 and 1440`),
+    check('time_entries_target_check', sql`num_nonnulls(${t.ticketId}, ${t.taskId}) <= 1`),
+  ],
+);
+
+export type PhaseRow = typeof projectPhases.$inferSelect;
+export type TaskRow = typeof tasks.$inferSelect;
+export type TimeEntryRow = typeof timeEntries.$inferSelect;

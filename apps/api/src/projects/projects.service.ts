@@ -240,16 +240,14 @@ export class ProjectsService {
     await this.db.transaction(async (tx) => {
       await tx.delete(projectMembers).where(eq(projectMembers.projectId, id));
       if (members.length) {
-        await tx
-          .insert(projectMembers)
-          .values(
-            members.map((m) => ({
-              projectId: id,
-              userId: m.userId,
-              role: m.role,
-              allocationPct: m.allocationPct ?? null,
-            })),
-          );
+        await tx.insert(projectMembers).values(
+          members.map((m) => ({
+            projectId: id,
+            userId: m.userId,
+            role: m.role,
+            allocationPct: m.allocationPct ?? null,
+          })),
+        );
       }
       await this.audit.record(
         {
