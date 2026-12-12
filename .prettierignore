@@ -3,3 +3,5 @@ dist
 .turbo
 packages/contracts/src/generated
 packages/db/migrations/meta
+.next
+apps/web/next-env.d.ts
