@@ -15,6 +15,13 @@
       "when": 1797025587824,
       "tag": "0001_audit_log_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797037641478,
+      "tag": "0002_stage1_tickets",
+      "breakpoints": true
     }
   ]
 }

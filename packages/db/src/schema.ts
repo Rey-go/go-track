@@ -1,6 +1,7 @@
 import { ROLE_KEYS } from '@go-track/auth';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -94,3 +95,314 @@ export const idempotencyKeys = pgTable(
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type AuditRow = typeof auditLog.$inferSelect;
+
+// =============================================================================
+// Etapa 1: clientes, contratos, SLA, proyectos y tickets
+// =============================================================================
+
+export const recordStatus = pgEnum('record_status', ['active', 'inactive']);
+export const contractType = pgEnum('contract_type', [
+  'fixed_price',
+  'time_materials',
+  'hour_bank',
+  'ams',
+]);
+export const priority = pgEnum('priority', ['P1', 'P2', 'P3', 'P4']);
+export const projectStatus = pgEnum('project_status', ['planned', 'active', 'on_hold', 'closed']);
+export const projectHealth = pgEnum('project_health', ['green', 'yellow', 'red']);
+export const projectMethodology = pgEnum('project_methodology', [
+  'sap_activate',
+  'agile',
+  'waterfall',
+  'support',
+]);
+export const memberRole = pgEnum('member_role', [
+  'pm',
+  'consultant',
+  'support',
+  'client',
+  'observer',
+]);
+export const ticketType = pgEnum('ticket_type', [
+  'incident',
+  'request',
+  'question',
+  'change',
+  'defect',
+]);
+export const ticketStatus = pgEnum('ticket_status', [
+  'new',
+  'assigned',
+  'in_progress',
+  'waiting_customer',
+  'resolved',
+  'closed',
+]);
+export const commentVisibility = pgEnum('comment_visibility', ['public', 'internal']);
+export const slaMetric = pgEnum('sla_metric', ['first_response', 'resolution']);
+
+/** Horario laboral: días ISO (1 = lunes) y horas locales "HH:mm". */
+export interface BusinessHours {
+  days: number[];
+  start: string;
+  end: string;
+}
+
+export const clients = pgTable(
+  'clients',
+  {
+    id: uuid().primaryKey(),
+    code: text().notNull(),
+    name: text().notNull(),
+    country: text(),
+    timezone: text().notNull(),
+    businessHours: jsonb().$type<BusinessHours>().notNull(),
+    status: recordStatus().notNull().default('active'),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('clients_code_idx').on(sql`lower(${t.code})`)],
+);
+
+/** Delivery Managers asignados a cada cliente: definen el alcance `client`. */
+export const clientManagers = pgTable(
+  'client_managers',
+  {
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    assignedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clientId, t.userId] }),
+    index('client_managers_user_idx').on(t.userId),
+  ],
+);
+
+export const clientHolidays = pgTable(
+  'client_holidays',
+  {
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    date: text().notNull(),
+    name: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clientId, t.date] }),
+    check('client_holidays_date_check', sql`${t.date} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
+  ],
+);
+
+export const contracts = pgTable(
+  'contracts',
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    code: text().notNull(),
+    name: text().notNull(),
+    type: contractType().notNull(),
+    startDate: text().notNull(),
+    endDate: text(),
+    hourBank: integer(),
+    currency: text().notNull(),
+    status: recordStatus().notNull().default('active'),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('contracts_code_idx').on(sql`lower(${t.code})`),
+    index('contracts_client_idx').on(t.clientId),
+  ],
+);
+
+export const slaPolicies = pgTable(
+  'sla_policies',
+  {
+    contractId: uuid()
+      .notNull()
+      .references(() => contracts.id, { onDelete: 'cascade' }),
+    priority: priority().notNull(),
+    firstResponseMinutes: integer().notNull(),
+    resolutionMinutes: integer().notNull(),
+    /** false: el reloj corre 24x7 (típico en P1). */
+    businessHoursOnly: boolean().notNull().default(true),
+  },
+  (t) => [
+    primaryKey({ columns: [t.contractId, t.priority] }),
+    check('sla_minutes_check', sql`${t.firstResponseMinutes} > 0 and ${t.resolutionMinutes} > 0`),
+  ],
+);
+
+export const projects = pgTable(
+  'projects',
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    contractId: uuid().references(() => contracts.id, { onDelete: 'set null' }),
+    code: text().notNull(),
+    name: text().notNull(),
+    description: text(),
+    methodology: projectMethodology().notNull().default('sap_activate'),
+    status: projectStatus().notNull().default('planned'),
+    health: projectHealth().notNull().default('green'),
+    healthNote: text(),
+    startDate: text(),
+    endDate: text(),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('projects_code_idx').on(sql`lower(${t.code})`),
+    index('projects_client_idx').on(t.clientId),
+  ],
+);
+
+/** Miembros del proyecto: definen el alcance `project`. */
+export const projectMembers = pgTable(
+  'project_members',
+  {
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: memberRole().notNull(),
+    allocationPct: integer(),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.userId] }),
+    index('project_members_user_idx').on(t.userId),
+  ],
+);
+
+export const tickets = pgTable(
+  'tickets',
+  {
+    id: uuid().primaryKey(),
+    number: integer().notNull().generatedAlwaysAsIdentity({ startWith: 1000 }),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'restrict' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    contractId: uuid().references(() => contracts.id, { onDelete: 'set null' }),
+    type: ticketType().notNull(),
+    priority: priority().notNull(),
+    status: ticketStatus().notNull().default('new'),
+    title: text().notNull(),
+    description: text().notNull(),
+    module: text(),
+    requesterId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    assigneeId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    firstRespondedAt: timestamp({ withTimezone: true }),
+    resolvedAt: timestamp({ withTimezone: true }),
+    closedAt: timestamp({ withTimezone: true }),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('tickets_number_idx').on(t.number),
+    index('tickets_project_idx').on(t.projectId),
+    index('tickets_client_idx').on(t.clientId),
+    index('tickets_assignee_idx').on(t.assigneeId),
+    index('tickets_requester_idx').on(t.requesterId),
+    index('tickets_status_idx').on(t.status),
+  ],
+);
+
+/**
+ * Reloj de SLA por ticket y métrica. Acumula los minutos consumidos (en horario laboral si
+ * corresponde) para poder pausar y reanudar sin perder lo transcurrido.
+ */
+export const slaClocks = pgTable(
+  'sla_clocks',
+  {
+    ticketId: uuid()
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    metric: slaMetric().notNull(),
+    targetMinutes: integer().notNull(),
+    businessHoursOnly: boolean().notNull(),
+    elapsedMinutes: integer().notNull().default(0),
+    /** Desde cuándo corre el tramo actual (null si está en pausa o terminado). */
+    runningSince: timestamp({ withTimezone: true }),
+    dueAt: timestamp({ withTimezone: true }),
+    completedAt: timestamp({ withTimezone: true }),
+    breached: boolean().notNull().default(false),
+    /** Último umbral de alerta enviado: 0, 50, 75, 90 o 100 (%). */
+    alertLevel: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.metric] }), index('sla_clocks_due_idx').on(t.dueAt)],
+);
+
+export const ticketComments = pgTable(
+  'ticket_comments',
+  {
+    id: uuid().primaryKey(),
+    ticketId: uuid()
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    authorId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    body: text().notNull(),
+    visibility: commentVisibility().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('ticket_comments_ticket_idx').on(t.ticketId, t.id)],
+);
+
+export const ticketWatchers = pgTable(
+  'ticket_watchers',
+  {
+    ticketId: uuid()
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.userId] })],
+);
+
+/**
+ * Eventos de dominio (patrón outbox): se guardan en la misma transacción que el cambio y
+ * el worker los procesa (notificaciones, webhooks) sin riesgo de perderlos.
+ */
+export const outbox = pgTable(
+  'outbox',
+  {
+    id: uuid().primaryKey(),
+    type: text().notNull(),
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp({ withTimezone: true }),
+    attempts: integer().notNull().default(0),
+    lastError: text(),
+  },
+  (t) => [
+    index('outbox_pending_idx')
+      .on(t.id)
+      .where(sql`${t.processedAt} is null`),
+  ],
+);
+
+export type ClientRow = typeof clients.$inferSelect;
+export type ContractRow = typeof contracts.$inferSelect;
+export type ProjectRow = typeof projects.$inferSelect;
+export type TicketRow = typeof tickets.$inferSelect;
+export type SlaClockRow = typeof slaClocks.$inferSelect;
+export type CommentRow = typeof ticketComments.$inferSelect;
