@@ -47,6 +47,10 @@ tags:
     description: Tareas y entregables de los proyectos
   - name: Horas
     description: Registro y aprobación de horas
+  - name: Finanzas
+    description: Tarifas, costos, hitos de facturación, facturas y pagos
+  - name: Informes
+    description: Informes de horas y cartera
   - name: Auditoría
     description: Registro de acciones sensibles
 
@@ -1633,6 +1637,492 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /projects/{projectId}/rates:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listProjectRates
+      summary: Tarifas del proyecto
+      description: |
+        Requiere `rates:read` sobre el proyecto. Las tarifas están en la moneda del contrato del
+        proyecto. Una tarifa sin `userId` es la tarifa general; la de una persona tiene prioridad.
+        Se usa la tarifa vigente a la fecha de cada registro de horas.
+      tags: [Finanzas]
+      responses:
+        '200':
+          description: Tarifas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRateList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setProjectRates
+      summary: Reemplazar las tarifas del proyecto
+      description: |
+        Requiere `billing:manage` sobre el proyecto. El proyecto debe tener un contrato, que
+        define la moneda. Reemplaza la lista completa.
+      tags: [Finanzas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetProjectRatesRequest'
+      responses:
+        '200':
+          description: Tarifas guardadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRateList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/{userId}/costs:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      operationId: listUserCosts
+      summary: Costo por hora de una persona
+      description: 'Requiere `rates:read` con alcance global (Finanzas, Dirección).'
+      tags: [Finanzas]
+      responses:
+        '200':
+          description: Historial de costos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCostList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setUserCosts
+      summary: Reemplazar el costo por hora de una persona
+      description: 'Requiere `billing:manage` con alcance global. Reemplaza el historial completo.'
+      tags: [Finanzas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetUserCostsRequest'
+      responses:
+        '200':
+          description: Costos guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCostList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/billing-milestones:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listBillingMilestones
+      summary: Hitos de facturación del proyecto
+      description: |
+        Requiere `billing:read` sobre el proyecto. Sin `rates:read` los montos vienen en `null`
+        (el PM ve el estado de los hitos, no los montos).
+      tags: [Finanzas]
+      responses:
+        '200':
+          description: Hitos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingMilestoneList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createBillingMilestone
+      summary: Crear un hito de facturación
+      description: |
+        Requiere `billing:manage` sobre el proyecto. El proyecto debe tener contrato (define la
+        moneda). Se puede asociar a un entregable del proyecto.
+      tags: [Finanzas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBillingMilestoneRequest'
+      responses:
+        '201':
+          description: Hito creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingMilestone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /billing-milestones/{milestoneId}:
+    parameters:
+      - $ref: '#/components/parameters/MilestoneId'
+    patch:
+      operationId: updateBillingMilestone
+      summary: Actualizar un hito de facturación
+      description: |
+        Requiere `billing:manage`. Un hito facturado o pagado ya no se edita (se anula la
+        factura). Estados permitidos aquí: `planned`, `ready` y `cancelled`. Marcar un hito
+        como `ready` avisa a Finanzas.
+      tags: [Finanzas]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBillingMilestoneRequest'
+      responses:
+        '200':
+          description: Hito actualizado
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingMilestone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /invoices:
+    get:
+      operationId: listInvoices
+      summary: Listar facturas
+      description: |
+        Requiere `billing:read`; se listan las facturas dentro del alcance. Sin `rates:read` los
+        montos vienen en `null`.
+      tags: [Finanzas]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: clientId
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+        - name: projectId
+          in: query
+          description: Filtrar por proyecto
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filtrar por estado
+          schema:
+            $ref: '#/components/schemas/InvoiceStatus'
+        - name: overdue
+          in: query
+          description: Solo vencidas (con saldo y fecha de vencimiento pasada)
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Página de facturas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoicePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createInvoice
+      summary: Registrar una factura
+      description: |
+        Requiere `billing:manage` sobre el proyecto. Se factura una lista de hitos (el monto es
+        su suma y pasan a `invoiced`) o un monto libre, por ejemplo horas de tiempo y materiales.
+        La moneda es la del contrato del proyecto. El número de factura es único.
+      tags: [Finanzas]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvoiceRequest'
+      responses:
+        '201':
+          description: Factura registrada
+          headers:
+            Location:
+              description: URL de la factura
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /invoices/{invoiceId}:
+    parameters:
+      - $ref: '#/components/parameters/InvoiceId'
+    get:
+      operationId: getInvoice
+      summary: Obtener una factura con sus pagos
+      description: 'Requiere `billing:read` sobre el proyecto de la factura.'
+      tags: [Finanzas]
+      responses:
+        '200':
+          description: Factura
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invoices/{invoiceId}/void:
+    parameters:
+      - $ref: '#/components/parameters/InvoiceId'
+    post:
+      operationId: voidInvoice
+      summary: Anular una factura
+      description: |
+        Requiere `billing:manage`. Solo facturas sin pagos. Sus hitos vuelven a `ready`.
+      tags: [Finanzas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidInvoiceRequest'
+      responses:
+        '200':
+          description: Factura anulada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /invoices/{invoiceId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/InvoiceId'
+    post:
+      operationId: recordPayment
+      summary: Registrar un pago recibido
+      description: |
+        Requiere `payments:record`. Se admiten pagos parciales; el total no puede superar el
+        monto de la factura. Al completar el pago, la factura y sus hitos pasan a `paid`.
+      tags: [Finanzas]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequest'
+      responses:
+        '201':
+          description: Pago registrado; devuelve la factura actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /projects/{projectId}/financials:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: getProjectFinancials
+      summary: Rentabilidad del proyecto
+      description: |
+        Requiere `reports:profitability` sobre el proyecto. Ingresos: en contratos de precio
+        fijo, la suma de los hitos no anulados; en el resto, las horas aprobadas facturables por
+        la tarifa vigente. Costo: horas aprobadas por el costo vigente de cada persona (solo
+        costos en la moneda del proyecto; el resto cuenta en `uncostedMinutes`).
+      tags: [Finanzas]
+      responses:
+        '200':
+          description: Resumen financiero
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectFinancials'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /reports/hours:
+    get:
+      operationId: getHoursReport
+      summary: Informe de horas
+      description: |
+        Requiere `time:read-team`; incluye solo las horas dentro del alcance. Agrupa por
+        proyecto, persona o cliente.
+      tags: [Informes]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Desde esta fecha (incluida)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Hasta esta fecha (incluida)
+          schema:
+            type: string
+            format: date
+        - name: groupBy
+          in: query
+          description: Agrupación
+          schema:
+            type: string
+            enum: [project, user, client]
+            default: project
+        - name: projectId
+          in: query
+          description: Filtrar por proyecto
+          schema:
+            type: string
+            format: uuid
+        - name: clientId
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Informe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoursReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reports/receivables:
+    get:
+      operationId: getReceivablesReport
+      summary: Cartera por cliente
+      description: |
+        Requiere `rates:read` y `billing:read`; incluye las facturas dentro del alcance. Saldo
+        pendiente por cliente y moneda, con antigüedad desde el vencimiento.
+      tags: [Informes]
+      parameters:
+        - name: clientId
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Informe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivablesReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     entra:
@@ -1648,6 +2138,22 @@ components:
             access_as_user: Acceder a go-track como el usuario autenticado
 
   parameters:
+    MilestoneId:
+      name: milestoneId
+      in: path
+      required: true
+      description: ID del hito de facturación
+      schema:
+        type: string
+        format: uuid
+    InvoiceId:
+      name: invoiceId
+      in: path
+      required: true
+      description: ID de la factura
+      schema:
+        type: string
+        format: uuid
     PhaseId:
       name: phaseId
       in: path
@@ -3294,3 +3800,564 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TimeEntry'
+
+    Money:
+      type: string
+      pattern: '^\d{1,12}(\.\d{1,2})?$'
+      description: Monto decimal positivo con hasta 2 decimales, como texto para no perder precisión
+      examples: ['1500.00']
+
+    ProjectRate:
+      type: object
+      required: [userId, hourlyRate, validFrom]
+      properties:
+        userId:
+          type: [string, 'null']
+          format: uuid
+          description: Persona; `null` es la tarifa general del proyecto
+        hourlyRate:
+          $ref: '#/components/schemas/Money'
+        validFrom:
+          $ref: '#/components/schemas/IsoDate'
+
+    ProjectRateList:
+      type: object
+      required: [currency, data]
+      properties:
+        currency:
+          type: [string, 'null']
+          description: Moneda del contrato del proyecto
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRate'
+
+    SetProjectRatesRequest:
+      type: object
+      additionalProperties: false
+      required: [rates]
+      properties:
+        rates:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [hourlyRate, validFrom]
+            properties:
+              userId:
+                type: [string, 'null']
+                format: uuid
+              hourlyRate:
+                $ref: '#/components/schemas/Money'
+              validFrom:
+                $ref: '#/components/schemas/IsoDate'
+
+    UserCost:
+      type: object
+      required: [hourlyCost, currency, validFrom]
+      properties:
+        hourlyCost:
+          $ref: '#/components/schemas/Money'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        validFrom:
+          $ref: '#/components/schemas/IsoDate'
+
+    UserCostList:
+      type: object
+      required: [userId, data]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserCost'
+
+    SetUserCostsRequest:
+      type: object
+      additionalProperties: false
+      required: [costs]
+      properties:
+        costs:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [hourlyCost, currency, validFrom]
+            properties:
+              hourlyCost:
+                $ref: '#/components/schemas/Money'
+              currency:
+                $ref: '#/components/schemas/Currency'
+              validFrom:
+                $ref: '#/components/schemas/IsoDate'
+
+    MilestoneStatus:
+      type: string
+      description: |
+        `planned` → `ready` (listo para facturar) → `invoiced` → `partially_paid` → `paid`.
+        `cancelled` si ya no se cobrará.
+      enum: [planned, ready, invoiced, partially_paid, paid, cancelled]
+
+    BillingMilestone:
+      type: object
+      required:
+        [
+          id,
+          projectId,
+          clientId,
+          name,
+          description,
+          amount,
+          currency,
+          dueDate,
+          taskId,
+          status,
+          invoiceId,
+          overdue,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        amount:
+          type: [string, 'null']
+          description: Monto; `null` si quien consulta no tiene `rates:read`
+        currency:
+          $ref: '#/components/schemas/Currency'
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        taskId:
+          type: [string, 'null']
+          format: uuid
+          description: Entregable asociado
+        status:
+          $ref: '#/components/schemas/MilestoneStatus'
+        invoiceId:
+          type: [string, 'null']
+          format: uuid
+        overdue:
+          type: boolean
+          description: La fecha esperada pasó y el hito no está pagado ni anulado
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BillingMilestoneList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingMilestone'
+
+    CreateBillingMilestoneRequest:
+      type: object
+      additionalProperties: false
+      required: [name, amount, dueDate]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        amount:
+          $ref: '#/components/schemas/Money'
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        taskId:
+          type: string
+          format: uuid
+          description: Entregable del proyecto asociado al hito
+
+    UpdateBillingMilestoneRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 5000
+        amount:
+          $ref: '#/components/schemas/Money'
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        taskId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          type: string
+          enum: [planned, ready, cancelled]
+
+    InvoiceStatus:
+      type: string
+      enum: [issued, partially_paid, paid, void]
+
+    Invoice:
+      type: object
+      required:
+        [
+          id,
+          number,
+          clientId,
+          projectId,
+          currency,
+          amount,
+          paidAmount,
+          balance,
+          status,
+          issueDate,
+          dueDate,
+          overdue,
+          notes,
+          milestoneIds,
+          voidReason,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        clientId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        currency:
+          $ref: '#/components/schemas/Currency'
+        amount:
+          type: [string, 'null']
+          description: '`null` si quien consulta no tiene `rates:read`'
+        paidAmount:
+          type: [string, 'null']
+        balance:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        issueDate:
+          $ref: '#/components/schemas/IsoDate'
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        overdue:
+          type: boolean
+        notes:
+          type: [string, 'null']
+        milestoneIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        voidReason:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    InvoicePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+        nextCursor:
+          type: [string, 'null']
+
+    Payment:
+      type: object
+      required: [id, invoiceId, amount, paidOn, method, reference, recordedBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        invoiceId:
+          type: string
+          format: uuid
+        amount:
+          type: [string, 'null']
+        paidOn:
+          $ref: '#/components/schemas/IsoDate'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        reference:
+          type: [string, 'null']
+        recordedBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    PaymentMethod:
+      type: string
+      enum: [transfer, check, card, cash, other]
+
+    InvoiceDetail:
+      allOf:
+        - $ref: '#/components/schemas/Invoice'
+        - type: object
+          required: [payments]
+          properties:
+            payments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Payment'
+
+    CreateInvoiceRequest:
+      type: object
+      additionalProperties: false
+      required: [projectId, number, issueDate, dueDate]
+      description: Indicar `milestoneIds` o `amount`, no ambos.
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        number:
+          type: string
+          minLength: 1
+          maxLength: 50
+        issueDate:
+          $ref: '#/components/schemas/IsoDate'
+        dueDate:
+          $ref: '#/components/schemas/IsoDate'
+        milestoneIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+        notes:
+          type: string
+          maxLength: 2000
+
+    VoidInvoiceRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    RecordPaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [amount, paidOn, method]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        paidOn:
+          $ref: '#/components/schemas/IsoDate'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        reference:
+          type: string
+          maxLength: 200
+
+    ProjectFinancials:
+      type: object
+      required:
+        [
+          projectId,
+          currency,
+          contractType,
+          revenueBasis,
+          revenue,
+          cost,
+          margin,
+          marginPct,
+          milestonesTotal,
+          invoiced,
+          collected,
+          outstanding,
+          overdue,
+          hours,
+        ]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        currency:
+          $ref: '#/components/schemas/Currency'
+        contractType:
+          $ref: '#/components/schemas/ContractType'
+        revenueBasis:
+          type: string
+          enum: [milestones, hours]
+          description: Cómo se calcula el ingreso
+        revenue:
+          type: string
+        cost:
+          type: string
+        margin:
+          type: string
+          description: Ingreso menos costo (puede ser negativo)
+        marginPct:
+          type: [number, 'null']
+          description: Margen sobre el ingreso, en %; `null` sin ingresos
+        milestonesTotal:
+          type: string
+          description: Suma de hitos no anulados
+        invoiced:
+          type: string
+          description: Facturado (sin anuladas)
+        collected:
+          type: string
+          description: Cobrado
+        outstanding:
+          type: string
+          description: Facturado pendiente de cobro
+        overdue:
+          type: string
+          description: Saldo de facturas vencidas
+        hours:
+          type: object
+          required: [approvedMinutes, billableMinutes, unratedMinutes, uncostedMinutes]
+          properties:
+            approvedMinutes:
+              type: integer
+            billableMinutes:
+              type: integer
+              description: Aprobadas y facturables
+            unratedMinutes:
+              type: integer
+              description: Facturables sin tarifa vigente (no suman ingreso)
+            uncostedMinutes:
+              type: integer
+              description: Aprobadas sin costo vigente en la moneda del proyecto
+
+    HoursReportRow:
+      type: object
+      required:
+        [key, label, totalMinutes, billableMinutes, approvedMinutes, submittedMinutes, draftMinutes]
+      properties:
+        key:
+          type: string
+          format: uuid
+        label:
+          type: string
+        totalMinutes:
+          type: integer
+          description: Total sin las horas rechazadas
+        billableMinutes:
+          type: integer
+        approvedMinutes:
+          type: integer
+        submittedMinutes:
+          type: integer
+        draftMinutes:
+          type: integer
+
+    HoursReport:
+      type: object
+      required: [from, to, groupBy, rows, totals]
+      properties:
+        from:
+          $ref: '#/components/schemas/IsoDate'
+        to:
+          $ref: '#/components/schemas/IsoDate'
+        groupBy:
+          type: string
+          enum: [project, user, client]
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoursReportRow'
+        totals:
+          type: object
+          required: [totalMinutes, billableMinutes, approvedMinutes, submittedMinutes, draftMinutes]
+          properties:
+            totalMinutes:
+              type: integer
+            billableMinutes:
+              type: integer
+            approvedMinutes:
+              type: integer
+            submittedMinutes:
+              type: integer
+            draftMinutes:
+              type: integer
+
+    ReceivablesRow:
+      type: object
+      required: [clientId, clientName, currency, invoiced, collected, outstanding, aging]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        clientName:
+          type: string
+        currency:
+          $ref: '#/components/schemas/Currency'
+        invoiced:
+          type: string
+        collected:
+          type: string
+        outstanding:
+          type: string
+        aging:
+          type: object
+          description: Saldo por días desde el vencimiento
+          required: [current, days1to30, days31to60, days61to90, over90]
+          properties:
+            current:
+              type: string
+              description: Aún no vence
+            days1to30:
+              type: string
+            days31to60:
+              type: string
+            days61to90:
+              type: string
+            over90:
+              type: string
+
+    ReceivablesReport:
+      type: object
+      required: [asOf, rows]
+      properties:
+        asOf:
+          $ref: '#/components/schemas/IsoDate'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivablesRow'

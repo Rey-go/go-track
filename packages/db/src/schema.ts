@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -508,3 +509,158 @@ export const timeEntries = pgTable(
 export type PhaseRow = typeof projectPhases.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
 export type TimeEntryRow = typeof timeEntries.$inferSelect;
+
+// =============================================================================
+// Etapa 4: tarifas, costos, hitos de facturación, facturas y pagos
+// =============================================================================
+
+/** Montos con 2 decimales. Drizzle los entrega como texto para no perder precisión. */
+const money = () => numeric({ precision: 14, scale: 2 });
+
+export const milestoneStatus = pgEnum('milestone_status', [
+  'planned',
+  'ready',
+  'invoiced',
+  'partially_paid',
+  'paid',
+  'cancelled',
+]);
+export const invoiceStatus = pgEnum('invoice_status', ['issued', 'partially_paid', 'paid', 'void']);
+export const paymentMethod = pgEnum('payment_method', [
+  'transfer',
+  'check',
+  'card',
+  'cash',
+  'other',
+]);
+
+/** Tarifa por hora del proyecto (moneda del contrato). Sin persona: tarifa general. */
+export const projectRates = pgTable(
+  'project_rates',
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
+    hourlyRate: money().notNull(),
+    validFrom: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('project_rates_unique_idx').on(
+      t.projectId,
+      sql`coalesce(${t.userId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      t.validFrom,
+    ),
+    check('project_rates_positive_check', sql`${t.hourlyRate} >= 0`),
+  ],
+);
+
+/** Costo por hora de cada persona para Go (sueldo cargado), con historial. */
+export const userCosts = pgTable(
+  'user_costs',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    validFrom: text().notNull(),
+    hourlyCost: money().notNull(),
+    currency: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.validFrom] }),
+    check('user_costs_positive_check', sql`${t.hourlyCost} >= 0`),
+  ],
+);
+
+export const invoices = pgTable(
+  'invoices',
+  {
+    id: uuid().primaryKey(),
+    number: text().notNull(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'restrict' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    currency: text().notNull(),
+    amount: money().notNull(),
+    paidAmount: money().notNull().default('0'),
+    status: invoiceStatus().notNull().default('issued'),
+    issueDate: text().notNull(),
+    dueDate: text().notNull(),
+    notes: text(),
+    voidReason: text(),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('invoices_number_idx').on(sql`lower(${t.number})`),
+    index('invoices_project_idx').on(t.projectId),
+    index('invoices_client_idx').on(t.clientId),
+    check(
+      'invoices_amount_check',
+      sql`${t.amount} > 0 and ${t.paidAmount} between 0 and ${t.amount}`,
+    ),
+  ],
+);
+
+export const billingMilestones = pgTable(
+  'billing_milestones',
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'restrict' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    name: text().notNull(),
+    description: text(),
+    amount: money().notNull(),
+    currency: text().notNull(),
+    dueDate: text().notNull(),
+    taskId: uuid().references(() => tasks.id, { onDelete: 'set null' }),
+    status: milestoneStatus().notNull().default('planned'),
+    invoiceId: uuid().references(() => invoices.id, { onDelete: 'set null' }),
+    version: integer().notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [
+    index('billing_milestones_project_idx').on(t.projectId, t.dueDate),
+    index('billing_milestones_invoice_idx').on(t.invoiceId),
+    check('billing_milestones_amount_check', sql`${t.amount} > 0`),
+  ],
+);
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid().primaryKey(),
+    invoiceId: uuid()
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'restrict' }),
+    amount: money().notNull(),
+    paidOn: text().notNull(),
+    method: paymentMethod().notNull(),
+    reference: text(),
+    recordedBy: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('payments_invoice_idx').on(t.invoiceId),
+    check('payments_amount_check', sql`${t.amount} > 0`),
+  ],
+);
+
+export type ProjectRateRow = typeof projectRates.$inferSelect;
+export type UserCostRow = typeof userCosts.$inferSelect;
+export type InvoiceRow = typeof invoices.$inferSelect;
+export type MilestoneRow = typeof billingMilestones.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect;

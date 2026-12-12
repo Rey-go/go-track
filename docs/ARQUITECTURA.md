@@ -152,24 +152,26 @@ flowchart LR
 
 ### Recursos principales
 
-| Recurso         | Endpoints (resumen)                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------ |
-| Sesión          | `GET /me`, `GET /me/permissions`, `PATCH /me/preferences`                                                    |
-| Usuarios        | `GET/POST /users`, `GET/PATCH /users/{id}` (incluye suspender y desactivar)                                  |
-| Roles           | `GET /roles`, `PUT /users/{id}/roles`                                                                        |
-| Clientes        | `GET/POST /clients`, `GET/PATCH /clients/{id}`                                                               |
-| Contratos y SLA | `GET/POST /clients/{id}/contracts`, `GET/POST /sla-policies`                                                 |
-| Proyectos       | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `GET/PUT /projects/{id}/members`                           |
-| Fases y tareas  | `GET/POST /projects/{id}/phases`, `GET/POST /projects/{id}/tasks`                                            |
-| Tickets         | `GET/POST /tickets`, `GET/PATCH /tickets/{id}`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/transition` |
-| Comentarios     | `GET/POST /tickets/{id}/comments`                                                                            |
-| Adjuntos        | `POST /attachments` (URL firmada), `GET /attachments/{id}`                                                   |
-| Horas           | `GET/POST /time-entries`, `POST /time-entries/{id}/submit`, `POST /time-entries/approve`                     |
-| Pagos           | `GET/POST /projects/{id}/billing-milestones`, `GET/POST /invoices`, `POST /invoices/{id}/payments`           |
-| Notificaciones  | `GET /notifications`, `POST /notifications/read`, `PUT /me/notification-settings`                            |
-| Push            | `POST /me/push-subscriptions`                                                                                |
-| Informes        | `GET /reports/sla`, `GET /reports/hours`, `GET /reports/profitability`                                       |
-| Auditoría       | `GET /audit-log`                                                                                             |
+| Recurso          | Endpoints (resumen)                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sesión           | `GET /me`, `GET /me/permissions`, `PATCH /me/preferences`                                                                                                                              |
+| Usuarios         | `GET/POST /users`, `GET/PATCH /users/{id}` (incluye suspender y desactivar)                                                                                                            |
+| Roles            | `GET /roles`, `PUT /users/{id}/roles`                                                                                                                                                  |
+| Clientes         | `GET/POST /clients`, `GET/PATCH /clients/{id}`                                                                                                                                         |
+| Contratos y SLA  | `GET/POST /clients/{id}/contracts`, `GET/POST /sla-policies`                                                                                                                           |
+| Proyectos        | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `GET/PUT /projects/{id}/members`                                                                                                     |
+| Fases y tareas   | `GET/POST /projects/{id}/phases`, `GET/POST /projects/{id}/tasks`                                                                                                                      |
+| Tickets          | `GET/POST /tickets`, `GET/PATCH /tickets/{id}`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/transition`                                                                           |
+| Comentarios      | `GET/POST /tickets/{id}/comments`                                                                                                                                                      |
+| Adjuntos         | `POST /attachments` (URL firmada), `GET /attachments/{id}`                                                                                                                             |
+| Horas            | `GET/POST /time-entries`, `PATCH/DELETE /time-entries/{id}`, `POST /time-entries/submit`, `POST /time-entries/decide`                                                                  |
+| Tarifas y costos | `GET/PUT /projects/{id}/rates`, `GET/PUT /users/{id}/costs`                                                                                                                            |
+| Pagos            | `GET/POST /projects/{id}/billing-milestones`, `PATCH /billing-milestones/{id}`, `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/void`, `POST /invoices/{id}/payments` |
+| Rentabilidad     | `GET /projects/{id}/financials`                                                                                                                                                        |
+| Notificaciones   | `GET /notifications`, `POST /notifications/read`, `PUT /me/notification-settings`                                                                                                      |
+| Push             | `POST /me/push-subscriptions`                                                                                                                                                          |
+| Informes         | `GET /reports/hours`, `GET /reports/receivables` (cartera); `GET /reports/sla` pendiente                                                                                               |
+| Auditoría        | `GET /audit-log`                                                                                                                                                                       |
 
 ---
 
@@ -284,7 +286,7 @@ Los permisos se aplican en **tres capas**, para que un error en una no exponga d
 
 Además:
 
-- **Campos sensibles** (tarifas, costos, montos) se eliminan de la respuesta si el usuario no tiene `finance:read`. La interfaz nunca recibe datos que no puede mostrar.
+- **Campos sensibles** (tarifas, costos, montos) vienen en `null` si el usuario no tiene `rates:read` sobre ese proyecto. La interfaz nunca recibe datos que no puede mostrar.
 - `GET /me/permissions` devuelve los permisos efectivos, y la interfaz oculta botones y menús según ellos. Esto es solo comodidad: **la seguridad real está en la API**.
 - Los permisos se definen en código como **constantes versionadas** (`ticket:create`, `invoice:write`...) y los roles son conjuntos de permisos. Se pueden crear roles personalizados más adelante sin tocar el código.
 - Todo cambio de rol o de acceso queda en la **auditoría**.

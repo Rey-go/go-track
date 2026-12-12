@@ -27,4 +27,11 @@ Reemplazar el día a día que hoy se hace en herramientas pesadas como ALM por u
 
 ## Estado
 
-**Etapa 0 — Fundaciones:** monorepo, contrato OpenAPI, login con Microsoft Entra ID, usuarios, roles, permisos y auditoría.
+API construida y probada contra PostgreSQL real (pruebas de integración que validan cada respuesta contra el contrato):
+
+- **Etapa 0 — Fundaciones:** monorepo, contrato OpenAPI, login con Microsoft Entra ID, usuarios, roles, permisos y auditoría.
+- **Etapa 1 — Tickets y SLA:** clientes, Delivery Managers, calendario laboral, contratos, políticas de SLA, proyectos, miembros, tickets con reloj de SLA, comentarios e historial.
+- **Etapa 3 — Proyectos y horas:** fases, tareas, entregables con aprobación, registro de horas con envío y aprobación, resumen del proyecto.
+- **Etapa 4 — Pagos:** tarifas por proyecto y persona, costo por hora, hitos de facturación, facturas, pagos parciales, rentabilidad por proyecto, informe de horas y cartera por cliente.
+
+Pendiente: notificaciones (in-app, push, correo, Teams y WhatsApp), servidor MCP y la app web instalable.

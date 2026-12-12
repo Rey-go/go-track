@@ -6,6 +6,15 @@ import { AuthGuard } from './auth/auth.guard.js';
 import { ClientsController, ContractsController } from './clients/clients.controller.js';
 import { ClientsService } from './clients/clients.service.js';
 import { ContractsService } from './clients/contracts.service.js';
+import {
+  InvoicesController,
+  MilestonesController,
+  ProjectFinanceController,
+  ReportsController,
+  UserCostsController,
+} from './finance/finance.controller.js';
+import { FinanceService } from './finance/finance.service.js';
+import { ReportsService } from './finance/reports.service.js';
 import { IdempotencyService } from './common/idempotency.service.js';
 import { OutboxService } from './common/outbox.service.js';
 import { ProjectsController } from './projects/projects.controller.js';
@@ -54,6 +63,11 @@ export class AppModule {
         TicketsController,
         WorkController,
         TimeController,
+        ProjectFinanceController,
+        UserCostsController,
+        MilestonesController,
+        InvoicesController,
+        ReportsController,
       ],
       providers: [
         configProvider,
@@ -72,6 +86,8 @@ export class AppModule {
         TicketsService,
         WorkService,
         TimeService,
+        FinanceService,
+        ReportsService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ContractInterceptor },
         { provide: APP_FILTER, useClass: ProblemFilter },
