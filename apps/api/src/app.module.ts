@@ -22,6 +22,9 @@ import { NotificationEngine } from './notifications/engine.service.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 import { SlaWatcher } from './notifications/sla-watcher.service.js';
+import { WhatsAppController } from './whatsapp/whatsapp.controller.js';
+import { CloudWhatsAppApi, WHATSAPP_API, type WhatsAppApi } from './whatsapp/whatsapp.client.js';
+import { WhatsAppService } from './whatsapp/whatsapp.service.js';
 import { IdempotencyService } from './common/idempotency.service.js';
 import { OutboxService } from './common/outbox.service.js';
 import { ProjectsController } from './projects/projects.controller.js';
@@ -51,6 +54,8 @@ export interface AppModuleOptions {
   tokenVerifier?: TokenVerifier;
   /** Permite reemplazar los canales de notificación (pruebas). */
   channels?: ChannelAdapter[];
+  /** Permite reemplazar el cliente de WhatsApp (pruebas). */
+  whatsapp?: WhatsAppApi;
 }
 
 @Module({})
@@ -79,6 +84,7 @@ export class AppModule {
         InvoicesController,
         ReportsController,
         NotificationsController,
+        WhatsAppController,
       ],
       providers: [
         configProvider,
@@ -103,10 +109,16 @@ export class AppModule {
         NotificationEngine,
         DeliveryDispatcher,
         SlaWatcher,
+        WhatsAppService,
+        {
+          provide: WHATSAPP_API,
+          useValue: options.whatsapp ?? new CloudWhatsAppApi(options.config),
+        },
         {
           provide: CHANNEL_ADAPTERS,
-          useFactory: (db: Database) => options.channels ?? defaultChannels(options.config, db),
-          inject: [DB],
+          useFactory: (db: Database, whatsapp: WhatsAppApi) =>
+            options.channels ?? defaultChannels(options.config, db, whatsapp),
+          inject: [DB, WHATSAPP_API],
         },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ContractInterceptor },

@@ -779,3 +779,43 @@ export type NotificationRow = typeof notifications.$inferSelect;
 export type NotificationSettingsRow = typeof notificationSettings.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type DeliveryRow = typeof notificationDeliveries.$inferSelect;
+
+// =============================================================================
+// WhatsApp
+// =============================================================================
+
+/** Número de WhatsApp vinculado a una cuenta, o el código pendiente para vincularlo. */
+export const whatsappLinks = pgTable(
+  'whatsapp_links',
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Solo dígitos, con código de país (como lo envía Meta), por ejemplo 56912345678. */
+    phone: text(),
+    linkedAt: timestamp({ withTimezone: true }),
+    /** SHA-256 del código pendiente: el código en claro nunca se guarda. */
+    pendingCodeHash: text(),
+    pendingExpiresAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('whatsapp_links_phone_idx').on(t.phone),
+    uniqueIndex('whatsapp_links_code_idx').on(t.pendingCodeHash),
+  ],
+);
+
+/** Mensajes entrantes ya procesados: Meta reintenta, así no se ejecuta dos veces. */
+export const whatsappInbound = pgTable(
+  'whatsapp_inbound',
+  {
+    messageId: text().primaryKey(),
+    phone: text().notNull(),
+    userId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    command: text(),
+    ok: boolean().notNull().default(true),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('whatsapp_inbound_phone_idx').on(t.phone, t.receivedAt)],
+);
+
+export type WhatsAppLinkRow = typeof whatsappLinks.$inferSelect;

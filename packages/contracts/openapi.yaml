@@ -53,6 +53,8 @@ tags:
     description: Informes de horas y cartera
   - name: Notificaciones
     description: Centro de notificaciones, preferencias y dispositivos para push
+  - name: WhatsApp
+    description: Vincular WhatsApp y operar go-track por chat
   - name: Auditoría
     description: Registro de acciones sensibles
 
@@ -2289,6 +2291,117 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /me/whatsapp:
+    get:
+      operationId: getWhatsAppLink
+      summary: Mi vínculo con WhatsApp
+      tags: [WhatsApp]
+      responses:
+        '200':
+          description: Estado del vínculo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      operationId: deleteWhatsAppLink
+      summary: Desvincular mi WhatsApp
+      tags: [WhatsApp]
+      responses:
+        '204':
+          description: Desvinculado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /me/whatsapp/link:
+    post:
+      operationId: startWhatsAppLink
+      summary: Pedir un código para vincular WhatsApp
+      description: |
+        Devuelve un código de un solo uso, válido por 10 minutos. La persona lo envía desde su
+        WhatsApp al número de Go (`vincular CODIGO`); así se comprueba que el número es suyo.
+        Pedir un código nuevo invalida el anterior.
+      tags: [WhatsApp]
+      responses:
+        '201':
+          description: Código generado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppLinkCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /whatsapp/webhook:
+    get:
+      operationId: verifyWhatsAppWebhook
+      summary: Verificación del webhook por Meta
+      description: Meta llama a esta URL al registrar el webhook; responde el `hub.challenge`.
+      tags: [WhatsApp]
+      security: []
+      parameters:
+        - name: hub.mode
+          in: query
+          schema:
+            type: string
+            maxLength: 50
+        - name: hub.verify_token
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+        - name: hub.challenge
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Desafío aceptado
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: receiveWhatsAppWebhook
+      summary: Mensajes entrantes de WhatsApp
+      description: |
+        Meta envía aquí los mensajes. Se valida la firma `X-Hub-Signature-256` con el secreto de
+        la app. Cada número vinculado opera con los permisos de su cuenta.
+      tags: [WhatsApp]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Recibido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
 components:
   securitySchemes:
@@ -4748,3 +4861,49 @@ components:
         userAgent:
           type: string
           maxLength: 300
+
+    WhatsAppLink:
+      type: object
+      required: [enabled, linked, phone, linkedAt, pendingExpiresAt, businessNumber]
+      properties:
+        enabled:
+          type: boolean
+          description: WhatsApp está configurado en esta instalación
+        linked:
+          type: boolean
+        phone:
+          type: [string, 'null']
+          description: Número vinculado en formato internacional, por ejemplo +56912345678
+        linkedAt:
+          type: [string, 'null']
+          format: date-time
+        pendingExpiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: Vencimiento del código pendiente, si hay uno
+        businessNumber:
+          type: [string, 'null']
+          description: Número de WhatsApp de Go
+
+    WhatsAppLinkCode:
+      type: object
+      required: [code, message, expiresAt, url]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+          description: Texto exacto que hay que enviar, por ejemplo `vincular K7Q4M2XD`
+        expiresAt:
+          type: string
+          format: date-time
+        url:
+          type: [string, 'null']
+          description: Enlace wa.me que abre WhatsApp con el mensaje listo para enviar
+
+    WebhookAck:
+      type: object
+      required: [received]
+      properties:
+        received:
+          type: boolean

@@ -26,6 +26,8 @@ export async function createApp(options: AppModuleOptions): Promise<NestFastifyA
     adapter,
     {
       logger: nestLogLevels(config.LOG_LEVEL),
+      // El webhook de WhatsApp valida la firma sobre el cuerpo exacto recibido.
+      rawBody: true,
     },
   );
 

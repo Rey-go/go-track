@@ -93,6 +93,11 @@ export class UsersService {
       await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, row.id));
     }
 
+    return this.principalFor(row);
+  }
+
+  /** Identidad con roles y alcance de un usuario ya autenticado (por Entra o por WhatsApp). */
+  async principalFor(row: Pick<UserRow, 'id' | 'email' | 'displayName'>): Promise<Principal> {
     const roles = await this.rolesOf(this.db, row.id);
     const memberships = await this.db
       .select({ projectId: projectMembers.projectId, clientId: projects.clientId })

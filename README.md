@@ -35,5 +35,6 @@ API construida y probada contra PostgreSQL real (pruebas de integración que val
 - **Etapa 4 — Pagos:** tarifas por proyecto y persona, costo por hora, hitos de facturación, facturas, pagos parciales, rentabilidad por proyecto, informe de horas y cartera por cliente.
 
 - **Notificaciones:** centro de notificaciones en la app, preferencias por categoría y canal, horario de silencio, push en el teléfono (Web Push), correo y Teams (Microsoft Graph), alertas de SLA al 75 %, 90 % y vencido, y un worker con reintentos.
+- **WhatsApp:** vinculación segura del número con código, avisos con plantilla aprobada y comandos por chat (mis tickets, ver, tomar, comentar, resolver y cargar horas) con los permisos de cada cuenta.
 
-Pendiente: WhatsApp, servidor MCP y la app web instalable.
+Pendiente: servidor MCP y la app web instalable.

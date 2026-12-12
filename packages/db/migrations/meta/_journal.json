@@ -43,6 +43,13 @@
       "when": 1797039139531,
       "tag": "0005_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797039652350,
+      "tag": "0006_whatsapp",
+      "breakpoints": true
     }
   ]
 }

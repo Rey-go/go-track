@@ -45,8 +45,8 @@ export class Problem extends HttpException {
     return new Problem(400, 'validation_failed', 'La solicitud no es válida', detail, errors);
   }
 
-  static unauthorized(detail = 'Falta el token de acceso o no es válido') {
-    return new Problem(401, 'unauthorized', 'No autenticado', detail);
+  static unauthorized(detail = 'Falta el token de acceso o no es válido', code = 'unauthorized') {
+    return new Problem(401, code, 'No autenticado', detail);
   }
 
   static forbidden(code: string, detail: string) {

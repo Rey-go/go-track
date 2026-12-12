@@ -151,5 +151,22 @@ después: si cambian, todos los dispositivos deben suscribirse de nuevo.
 
 ### WhatsApp
 
-Requiere un número de WhatsApp Business de Go en Meta y la plantilla `go_track_aviso` aprobada,
-con dos parámetros en el cuerpo: título y detalle. Cada persona vincula su número desde la app.
+1. En [Meta for Developers](https://developers.facebook.com) crea una app de tipo **Business** y
+   agrega el producto **WhatsApp**. Asocia el número de WhatsApp Business de Go.
+2. Crea un **usuario del sistema** con un token permanente con permiso
+   `whatsapp_business_messaging` → `WHATSAPP_TOKEN`. El **Phone number ID** →
+   `WHATSAPP_PHONE_NUMBER_ID`, y el número visible → `WHATSAPP_DISPLAY_NUMBER`.
+3. Crea la plantilla `go_track_aviso` (categoría _Utility_, español) con dos variables en el
+   cuerpo, por ejemplo: `{{1}}` en una línea y `{{2}}` en la siguiente. Espera la aprobación.
+4. En **WhatsApp → Configuration → Webhook**:
+   - URL: `https://<dominio>/api/v1/whatsapp/webhook`
+   - Verify token: el valor que pongas en `WHATSAPP_VERIFY_TOKEN`
+   - Suscríbete al campo `messages`.
+5. **App settings → Basic → App secret** → `WHATSAPP_APP_SECRET` (valida la firma de cada mensaje).
+
+**Vincular un número:** en la app, Perfil → WhatsApp genera un código de un solo uso; la persona lo
+envía desde su WhatsApp al número de Go (`vincular CODIGO`). Así se comprueba que el número es
+suyo. Cada número opera con los permisos de su cuenta, y desvincularlo corta el acceso al instante.
+
+**Comandos:** `ayuda`, `mis tickets`, `ver GT-1042`, `tomar GT-1042`, `comentar GT-1042 texto`,
+`resolver GT-1042 texto` y `cargar 2h GT-1042 descripción` (también `30m` o `1,5h`).

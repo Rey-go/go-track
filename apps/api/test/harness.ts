@@ -10,6 +10,7 @@ import { EntraTokenVerifier } from '../src/auth/token-verifier.js';
 import { ContractValidator } from '../src/common/contract.js';
 import { loadConfig, type AppConfig } from '../src/config/config.js';
 import type { ChannelAdapter } from '../src/notifications/channels/channel.js';
+import type { WhatsAppApi } from '../src/whatsapp/whatsapp.client.js';
 
 export const TENANT_ID = '11111111-1111-4111-8111-111111111111';
 export const AUDIENCE = 'api://go-track-test';
@@ -41,7 +42,7 @@ export class Harness {
 
   async start(
     overrides: Partial<Record<string, string>> = {},
-    options: { channels?: ChannelAdapter[] } = {},
+    options: { channels?: ChannelAdapter[]; whatsapp?: WhatsAppApi } = {},
   ): Promise<this> {
     await resetDatabase();
 
@@ -63,7 +64,12 @@ export class Harness {
     });
 
     const verifier = new EntraTokenVerifier(config, createLocalJWKSet({ keys: [this.jwk] }));
-    this.app = await createApp({ config, tokenVerifier: verifier, channels: options.channels });
+    this.app = await createApp({
+      config,
+      tokenVerifier: verifier,
+      channels: options.channels,
+      whatsapp: options.whatsapp,
+    });
     await this.app.init();
     await this.app.getHttpAdapter().getInstance().ready();
     return this;

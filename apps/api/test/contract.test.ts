@@ -29,7 +29,9 @@ describe('contrato OpenAPI', () => {
       const res = await h.request(op.method as 'GET', url, op.method === 'GET' ? {} : { body: {} });
       // 404 aquí significaría que la ruta no existe: el contrato promete algo que la API no tiene.
       if (op.isPublic) {
-        expect(res.status, `${op.operationId} debería ser pública`).not.toBe(401);
+        // Una ruta pública puede rechazar por otros motivos (por ejemplo, la firma de un webhook),
+        // pero nunca por falta de token.
+        expect(res.body?.code, `${op.operationId} debería ser pública`).not.toBe('unauthorized');
         expect(res.status, `${op.operationId} no está implementada`).not.toBe(404);
       } else {
         expect(res.status, `${op.operationId} debería exigir autenticación`).toBe(401);

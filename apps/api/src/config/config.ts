@@ -69,6 +69,8 @@ const schema = z.object({
   /** WhatsApp Business Cloud API. Sin token, el canal queda desactivado. */
   WHATSAPP_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  /** Número de WhatsApp de Go como lo ve la gente, por ejemplo +56 9 1234 5678. */
+  WHATSAPP_DISPLAY_NUMBER: z.string().optional(),
   /** Plantilla aprobada por Meta para los avisos, con 2 parámetros: título y detalle. */
   WHATSAPP_TEMPLATE: z.string().default('go_track_aviso'),
   WHATSAPP_TEMPLATE_LANG: z.string().default('es'),
